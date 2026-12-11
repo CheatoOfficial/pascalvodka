@@ -74,6 +74,12 @@ set "LARP_DISPLAY_MODE=windowed"
 set "LARP_PROMPTS=xbox"
 set "LARP_FIRST_PERSON=0"
 
+rem --- intro -------------------------------------------------------
+rem  Straight to the menu: the intro movie is skipped, story cutscenes
+rem  are not. Set to 0 to watch the intro. LARP_SKIP_BINK=1 would skip
+rem  every movie, including cutscenes.
+set "LARP_SKIP_INTRO=1"
+
 rem --- diagnostics -------------------------------------------------
 set "LARP_HITCH_MS=70"
 

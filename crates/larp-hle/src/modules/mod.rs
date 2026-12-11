@@ -14,6 +14,7 @@ pub mod d3d12x;
 pub mod display;
 pub mod dsp;
 pub mod dstorage;
+pub mod bink;
 pub mod files;
 pub mod gameinput;
 pub mod kernel;

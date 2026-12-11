@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.3 - Intro skip, ported from MiniXS
+
+`Run-Pascal.cmd` now goes straight to the menu instead of playing the intro movie. Story cutscenes are untouched.
+
+### Added
+- **`LARP_SKIP_INTRO=1`** (default in `Run-Pascal.cmd`): the title's own Bink DLL stays loaded and opens every movie as before, but the intro is put on its last frame before its first is shown, so the title's own end-of-movie check ends it at once. Only the first movie, and only when its size and length are the intro's (3840x2160, 450 frames), so no later movie is skipped. `LARP_SKIP_BINK=1` skips every movie that does not loop (logos, intros) and `all` skips looping ones too; both are opt-in.
+- Ported from **MiniXS** (`Androtim/MiniXS`, GPL-3.0-or-later), `crates/larp-hle/src/modules/bink.rs`, with its import-resolver wiring in `apps/larp/src/run.rs`. Adapted to this tree; attribution added to `CREDITS.md`.
+
+### Not taken from MiniXS
+- `LARP_DRAWN_PIPELINE_LIMIT` is coupled to MiniXS's warmup/`used-pipelines` subsystem, which this tree does not have: porting it means porting that whole bookkeeping, not a flag.
+- The VRAM pressure governor, DXGI stream budget and 6-core scheduler target a footprint problem this build does not have (5.3-5.8 GB of 11 used, 32 cores, GPU draw-bound).
+
 ## 0.6.2 - The proxy now sits where the layer looks for it
 
 0.6.1 shipped `bin\d3d12.dll`, but `larp-gpu` loads the patch as `<folder of vodka.exe>\d3d12.dll`
