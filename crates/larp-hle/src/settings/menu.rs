@@ -717,7 +717,7 @@ fn control_row_view(r: ControlRow) -> (&'static str, String, &'static str, &'sta
             "Native PC actions",
             if mnk::native_actions_enabled() { "on" } else { "off" }.to_owned(),
             "now",
-            "Surgical GTA VI native controls: wheel weapon switch, H headlights, G quick-throw, X shoulder, Ctrl dive, RMB car aim.",
+            "Surgical the title native controls: wheel weapon switch, H headlights, G quick-throw, X shoulder, Ctrl dive, RMB car aim.",
         ),
         ControlRow::WheelWeaponSwitch => (
             "Wheel weapon switch",

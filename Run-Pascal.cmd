@@ -3,32 +3,54 @@ setlocal
 rem ---------------------------------------------------------------
 rem  Pascal (GTX 10) launcher for this package.
 rem
-rem  Usage:  Run-Pascal.cmd "F:\Games\GTA VI\game_scarlett_master.exe"
-rem          Run-Pascal.cmd "F:\Games\GTA VI\game_scarlett_master.exe" 2560x1440
+rem  First time:  Run-Pascal.cmd "F:\Games\YourGameFolder"
+rem  After that:  Run-Pascal.cmd            (the folder is remembered)
 rem
 rem  Everything below is optional; the defaults are the ones tested on a
 rem  GTX 1080 Ti. Edit the values, not the commands.
 rem ---------------------------------------------------------------
 
-if "%~1"=="" (
+set "GAME=%~1"
+set "LARP_RESOLUTION=%~2"
+
+rem A folder, or the executable itself, or nothing (use the imported one).
+if defined GAME (
+    if exist "%GAME%\" (
+        set "GAMEDIR=%GAME%"
+    ) else (
+        set "GAMEDIR=%~dp1"
+    )
+) else (
+    if exist "%~dp0game-path.txt" (
+        for /f "usebackq delims=" %%p in (`powershell -NoProfile -Command "(Get-Content '%~dp0game-path.txt' -Raw | ConvertFrom-Json).folder"`) do set "GAMEDIR=%%p"
+    )
+)
+
+if not defined GAMEDIR (
     echo.
-    echo   Usage: Run-Pascal.cmd "full\path\to\game_scarlett_master.exe" [WIDTHxHEIGHT]
-    echo.
-    echo   Find game_scarlett_master.exe in your game folder.
+    echo   Usage: Run-Pascal.cmd "F:\Games\YourGameFolder"
+    echo          or:  Run-Pascal.cmd "F:\Games\YourGameFolder\game_scarlett_master.exe"
+    echo          or:  .\scripts\import-game.ps1 "F:\Games\YourGameFolder"   ^(once^)
     echo.
     pause
     exit /b 1
 )
 
-set "GAME=%~1"
-set "LARP_RESOLUTION=%~2"
+set "GAME_EXE=%GAMEDIR%\game_scarlett_master.exe"
+if not exist "%GAME_EXE%" (
+    echo   No game_scarlett_master.exe in "%GAMEDIR%"
+    echo   Point this at the folder that holds it, or run .\scripts\import-game.ps1
+    pause
+    exit /b 1
+)
+
 if "%LARP_RESOLUTION%"=="" set "LARP_RESOLUTION=1920x1080"
 
 rem --- runtimes beside the exe -------------------------------------
 rem  No D3D12\ folder ships with this package on purpose: without it the
 rem  layer asks Windows for its own D3D12Core.dll, which is what Pascal
-rem  cards need. Do NOT copy the Agility SDK (D3D12\) in from another
-rem  build; if you do, set LARP_AGILITY=0 as well.
+rem  cards need. Do NOT copy another build's Agility SDK (D3D12\) in; if
+rem  you do, set LARP_AGILITY=0 as well.
 if exist "%~dp0fsr\amd_fidelityfx_loader_dx12.dll" set "LARP_FSR_PATH=%~dp0fsr"
 if exist "%~dp0dlss\sl.interposer.dll" set "LARP_DLSS_PATH=%~dp0dlss"
 if exist "%~dp0streamline\sl.interposer.dll" set "LARP_STREAMLINE_DIR=%~dp0streamline"
@@ -55,5 +77,5 @@ set "LARP_FIRST_PERSON=0"
 rem --- diagnostics -------------------------------------------------
 set "LARP_HITCH_MS=70"
 
-"%~dp0vodka.exe" run "%GAME%" --execute --console series-s
+"%~dp0vodka.exe" run "%GAME_EXE%" --execute --console series-s
 exit /b %ERRORLEVEL%

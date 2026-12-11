@@ -48,6 +48,10 @@ if (Test-Path $agility) {
 
 # 6. the game
 if (-not $GameExe) { $GameExe = $env:PASCALVODKA_GAME }
+if (-not $GameExe) {
+    $remember = Join-Path $root 'game-path.txt'
+    if (Test-Path $remember) { $GameExe = (Get-Content $remember -Raw | ConvertFrom-Json).exe }
+}
 if ($GameExe) {
     if (Test-Path $GameExe) { Pass ("game: " + $GameExe) }
     else { Fail ("game not found: " + $GameExe) 'pass the full path to game_scarlett_master.exe' }

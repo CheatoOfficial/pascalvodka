@@ -36,3 +36,4 @@ node_modules/
 /logs/
 /saves/
 /storage/
+game-path.txt

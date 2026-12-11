@@ -56,14 +56,17 @@ Download `vodka-win64.zip` and `SHA256SUMS.txt` from the latest [release](https:
 # 1. the upscaler runtime (FSR); skip D3D12 on a GTX 10
 .\scripts\get-runtimes.ps1 -Components FSR
 
-# 2. check that everything the layer needs is in place
-.\scripts\check-install.ps1 "F:\Games\GTA VI\game_scarlett_master.exe"
+# 2. point the package at your game folder (remembered afterwards)
+.\scripts\import-game.ps1 "F:\Games\YourGameFolder"
 
-# 3. play
-.\Run-Pascal.cmd "F:\Games\GTA VI\game_scarlett_master.exe"
+# 3. check that everything the layer needs is in place
+.\scripts\check-install.ps1
+
+# 4. play
+.\Run-Pascal.cmd
 ```
 
-`check-install.ps1` names whatever is missing and the command that fixes it. `Run-Pascal.cmd` sets the tuned Pascal profile (FSR at 0.7, MVFG 3×, 60 cap, Xbox prompts, windowed) and starts the layer on the game you point it at.
+`import-game.ps1` checks the folder holds `game_scarlett_master.exe` and saves the path to `game-path.txt`, so nothing needs typing again. `check-install.ps1` names whatever is missing and the command that fixes it. `Run-Pascal.cmd` sets the tuned Pascal profile (FSR at 0.7, MVFG 3×, 60 cap, Xbox prompts, windowed) and starts the layer.
 
 ### GUI launcher
 
@@ -131,7 +134,7 @@ Turn on **Ultrawide** in the launcher's Graphics page (or set `LARP_ULTRAWIDE=1`
 
 VODKA ships with native 1:1 raw mouse aiming, context-aware per-seat driving/boat/aircraft controls, surgical native RAGE actions (`H` headlights, `G` quick throw/detonate, `X` swap camera shoulder, `Ctrl` underwater dive, `RMB` drive-by aim without braking, scroll-wheel weapon switching, 0 ms minigame right-stick detection), PC keyboard key-cap / PlayStation button prompts, and a live in-game **`F10 → Controls`** editor (ported from `CNF-Mouse-Keyboard`, `Night6767/NativeKeyboardandMouse`, `Darner`, and `larpcity/larp`, GPL-3.0-or-later).
 
-> **In-game preset:** Set GTA VI's in-game controller scheme (**Pause → Settings → Controls**) to **`Classic`** (the game's stock default on fresh saves) so `Shift` = Sprint, `Ctrl` = Crouch, `Space` = Jump/Handbrake, `R` = Reload, `Q` = Cover, and PC key-cap prompts match out of the box.
+> **In-game preset:** Set the title's in-game controller scheme (**Pause → Settings → Controls**) to **`Classic`** (the game's stock default on fresh saves) so `Shift` = Sprint, `Ctrl` = Crouch, `Space` = Jump/Handbrake, `R` = Reload, `Q` = Cover, and PC key-cap prompts match out of the box.
 
 - **Live hotkeys:** `F5` Force On-Foot toggle · `F6` cursor lock/unlock · `F7` First-Person View · `F8` cycle vehicle camera auto-center (`auto` 1.5 s / `off` / `on`) · `[` / `]` live AimSensitivity · `F9` performance HUD · `F10` settings & live Controls · `Alt+Enter` borderless fullscreen toggle.
 

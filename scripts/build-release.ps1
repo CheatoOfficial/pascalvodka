@@ -261,6 +261,7 @@ $copies = [ordered]@{
     'CHANGELOG.md' = 'CHANGELOG.md'
     'scripts/get-runtimes.ps1' = 'scripts\get-runtimes.ps1'
     'scripts/check-install.ps1' = 'scripts\check-install.ps1'
+    'scripts/import-game.ps1' = 'scripts\import-game.ps1'
     'Run-Pascal.cmd' = 'Run-Pascal.cmd'
     'licenses/D3D12MA-LICENSE.txt' = 'crates\larp-gpu\d3d12ma\LICENSE.txt'
     'licenses/D3D12MA-NOTICES.txt' = 'crates\larp-gpu\d3d12ma\NOTICES.txt'
