@@ -11,6 +11,7 @@ node_modules/
 *.part
 *.zip
 *.dll
+!third-party/meshemu/d3d12.dll
 *.exe
 *.pdb
 *.dmp
