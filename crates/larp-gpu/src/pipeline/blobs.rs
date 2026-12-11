@@ -610,6 +610,12 @@ static COUNTS: Counts = Counts {
     blob_bytes: [const { AtomicU64::new(0) }; 3],
 };
 
+/// Whether a creation's result says the device is lost: removed, hung,
+/// reset or failed inside its driver (`DXGI_ERROR_*`).
+fn device_lost(code: windows::core::HRESULT) -> bool {
+    matches!(code.0 as u32, 0x887A_0005 | 0x887A_0006 | 0x887A_0007 | 0x887A_0020)
+}
+
 /// Blobs the host refused at creation, by result code.
 static REFUSED: Mutex<BTreeMap<i32, u64>> = Mutex::new(BTreeMap::new());
 
@@ -657,6 +663,10 @@ pub(crate) fn pipeline(
                     });
                     return Ok(pso);
                 }
+                // The device is gone: the blob is not at fault, and making
+                // the pipeline without it would fail too (or crash in the
+                // driver's compiler). The entry stays.
+                Err(e) if device_lost(e.code()) => return Err(e),
                 Err(e) => {
                     invalidate_indexed(name);
                     let first = {
@@ -1166,6 +1176,18 @@ pub(crate) fn report() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_lost_device_keeps_a_refused_blob() {
+        for code in [0x887A_0005u32, 0x887A_0006, 0x887A_0007, 0x887A_0020] {
+            assert!(device_lost(windows::core::HRESULT(code as i32)));
+        }
+        // A blob of another driver, a damaged one, or memory short: made
+        // again without it, as before.
+        for code in [0x8007_0057u32, 0x8000_4005, 0x8007_000E, 0x8000_4004, 0] {
+            assert!(!device_lost(windows::core::HRESULT(code as i32)));
+        }
+    }
 
     #[test]
     fn scan_uses_metadata_and_load_validates_payload() -> std::io::Result<()> {

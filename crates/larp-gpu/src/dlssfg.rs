@@ -1212,6 +1212,15 @@ impl Presenting {
         {
             return Some(p.clone());
         }
+        // The pictures of other sizes go before these are made, once the
+        // lists of ours that name them have run: else both are on the card
+        // together (a change of resolution or of frame generation).
+        // Bounded (`wait`); what has not run by then is kept still.
+        if let Some(old) = self.pictures.take() {
+            self.retire(Box::new(old));
+            self.wait();
+            self.reap();
+        }
         let desc = D3D12_RESOURCE_DESC {
             Dimension: D3D12_RESOURCE_DIMENSION_TEXTURE2D,
             Width: u64::from(size[0]),
@@ -1517,6 +1526,15 @@ pub(crate) fn present(
     };
     if p.refused == Some(wanted) {
         return aside(p, failed);
+    }
+    // A context of other sizes or of another generator goes before the next
+    // is made, as the pictures do (`Presenting::pictures_for`).
+    if p.feature.as_ref().is_some_and(|f| f.made_for != wanted || f.generator != generator) {
+        if let Some(old) = p.feature.take() {
+            p.retire(Box::new(old));
+        }
+        p.wait();
+        p.reap();
     }
     let Some(pictures) = p.pictures_for(size, format, each as usize, over) else {
         give_up(generator, format_args!("no textures for the generated frames"));

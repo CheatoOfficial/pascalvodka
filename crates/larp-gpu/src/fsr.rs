@@ -138,6 +138,10 @@ pub fn version() -> Option<String> {
 struct Runtime {
     /// One caller at a time (`crate::ffx::Api`).
     context: Mutex<ffx::Context>,
+    /// The sizes the context was made for: a dispatch past them is not
+    /// passed to the runtime ([`valid_dispatch`]).
+    max_render: [u32; 2],
+    max_upscale: [u32; 2],
 }
 
 // SAFETY: the runtime's handle, used under its lock.
@@ -270,7 +274,8 @@ pub(crate) fn create(desc: *const u8) -> (Context, u32) {
         "FSR: the title's upscaler context made"
     );
     *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = running;
-    (Context { runtime: Some(Arc::new(Runtime { context: Mutex::new(context) })) }, ffx::OK)
+    let runtime = Runtime { context: Mutex::new(context), max_render: title.max_render, max_upscale: title.max_upscale };
+    (Context { runtime: Some(Arc::new(runtime)) }, ffx::OK)
 }
 
 /// `ffxQuery` on an FSR context: the jitter phase count, jitter offset and
@@ -315,6 +320,44 @@ fn legacy_state(state: u32) -> u32 {
     MAP.iter().filter(|(bit, _)| state & bit != 0).fold(0, |s, (_, legacy)| s | legacy)
 }
 
+/// Whether a dispatch may be passed to the runtime: sizes not zero and
+/// within the context's (a limit of zero is not checked: the title gave
+/// none), an output size of zero (the runtime's own) allowed, and the
+/// jitter and motion vector scale finite. The runtime does not check them.
+fn valid_dispatch(
+    render: [u32; 2],
+    upscale: [u32; 2],
+    max_render: [u32; 2],
+    max_upscale: [u32; 2],
+    jitter: [f32; 2],
+    scale: [f32; 2],
+) -> bool {
+    let fits = |size: [u32; 2], limit: [u32; 2]| {
+        !size.contains(&0) && size.into_iter().zip(limit).all(|(n, max)| max == 0 || n <= max)
+    };
+    fits(render, max_render)
+        && (upscale == [0, 0] || fits(upscale, max_upscale))
+        && jitter.into_iter().chain(scale).all(f32::is_finite)
+}
+
+#[test]
+fn invalid_upscale_dispatch_never_reaches_runtime() {
+    let render = [960, 540];
+    let output = [1920, 1080];
+    let check = |r, o, j, v| valid_dispatch(r, o, [1280, 720], output, j, v);
+    assert!(check(render, output, [0.0; 2], [960.0, 540.0]));
+    assert!(check(render, [0, 0], [0.0; 2], [1.0; 2]));
+    assert!(!check([0, 540], output, [0.0; 2], [1.0; 2]));
+    assert!(!check([1281, 720], output, [0.0; 2], [1.0; 2]));
+    assert!(!check(render, [1920, 1081], [0.0; 2], [1.0; 2]));
+    assert!(!check(render, [0, 1080], [0.0; 2], [1.0; 2]));
+    assert!(!check(render, output, [f32::NAN, 0.0], [1.0; 2]));
+    assert!(!check(render, output, [0.0; 2], [1.0, f32::INFINITY]));
+    // A context made with no sizes: only zero sizes and non-finite values.
+    assert!(valid_dispatch([3840, 2160], [7680, 4320], [0, 0], [0, 0], [0.0; 2], [1.0; 2]));
+    assert!(!valid_dispatch([0, 2160], [7680, 4320], [0, 0], [0, 0], [0.0; 2], [1.0; 2]));
+}
+
 fn once_failed(what: &str, result: u32) {
     FAILED.fetch_add(1, Relaxed);
     static SAID: AtomicBool = AtomicBool::new(false);
@@ -341,6 +384,22 @@ pub(crate) fn dispatch(ctx: &Context, ctx_flags: u32, desc: *const u8, title_lis
         SKIPPED.fetch_add(1, Relaxed);
         return ffx::ERROR;
     };
+    if !valid_dispatch(title.render, title.upscale, runtime.max_render, runtime.max_upscale, title.jitter, title.vectors_scale) {
+        SKIPPED.fetch_add(1, Relaxed);
+        static SAID: AtomicBool = AtomicBool::new(false);
+        if !SAID.swap(true, Relaxed) {
+            tracing::warn!(
+                render = ?title.render,
+                upscale = ?title.upscale,
+                max_render = ?runtime.max_render,
+                max_upscale = ?runtime.max_upscale,
+                jitter = ?title.jitter,
+                vectors_scale = ?title.vectors_scale,
+                "FSR: a dispatch of no size, past the context's sizes or with a non-finite jitter or motion vector                  scale recorded nothing; the output keeps what it had (said once; counted)"
+            );
+        }
+        return ffx::ERROR;
+    }
     let mut code = ffx::ERROR;
     let mut ran = false;
     crate::list::with_state(title_list, |list, state| {

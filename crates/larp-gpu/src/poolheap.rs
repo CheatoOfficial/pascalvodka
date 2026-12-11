@@ -99,6 +99,8 @@ struct Layout {
     /// (`crate::regions::pool_placements`).
     placement: u64,
     heaps: Vec<ID3D12Heap>,
+    /// The heaps' bytes.
+    bytes: u64,
     places: HashMap<usize, Place>,
 }
 
@@ -151,11 +153,69 @@ pub(crate) fn member(object: usize, address: usize, end: usize, desc: D3D12_RESO
 }
 
 /// `object` at `address` ended.
+/// A layout whose last member ended goes with it: its heaps stay with
+/// whatever is still placed in them (module comment).
 pub(crate) fn gone(object: usize, address: usize) {
     let mut g = state();
     let Some(s) = g.as_mut() else { return };
-    if s.members.get(&address).is_some_and(|m| m.object == object) {
-        s.members.remove(&address);
+    if !s.members.get(&address).is_some_and(|m| m.object == object) {
+        return;
+    }
+    s.members.remove(&address);
+    let mut retired = Vec::new();
+    let members = &s.members;
+    s.layouts.retain(|layout| {
+        if layout.range.0 <= address
+            && address < layout.range.1
+            && members.range(layout.range.0..layout.range.1).next().is_none()
+        {
+            retired.extend(layout.heaps.iter().cloned());
+            false
+        } else {
+            true
+        }
+    });
+    drop(g);
+    // Released outside the lock.
+    drop(retired);
+}
+
+/// Whether a layout of `placement` over `range` is of the pool now:
+/// of the current placement and of a reservation that is still there.
+fn layout_live(placement: u64, range: (usize, usize), current: u64, live: &[(usize, usize)]) -> bool {
+    placement == current && live.contains(&range)
+}
+
+/// The pool was reserved again or given back (`crate::regions`): the
+/// layouts, refusals and members of placements gone are dropped now rather
+/// than at the next layout made.
+pub(crate) fn prune_layouts() {
+    let mut g = state();
+    let Some(s) = g.as_mut() else { return };
+    let (placement, live) = crate::regions::pool_snapshot();
+    let before = s.layouts.len();
+    let mut retired = Vec::new();
+    for layout in std::mem::take(&mut s.layouts) {
+        if layout_live(layout.placement, layout.range, placement, &live) {
+            s.layouts.push(layout);
+        } else {
+            retired.push(layout);
+        }
+    }
+    s.refused.retain(|r| layout_live(r.2, (r.0, r.1), placement, &live));
+    s.members.retain(|address, _| live.iter().any(|&(base, end)| base <= *address && *address < end));
+    let left = s.layouts.len();
+    drop(g);
+    if !retired.is_empty() {
+        let bytes: u64 = retired.iter().map(|l| l.bytes).sum();
+        tracing::debug!(
+            retired = before - left,
+            live = left,
+            released_mb = bytes >> 20,
+            "alias pool: layouts of a placement gone released"
+        );
+        // Released outside the lock.
+        drop(retired);
     }
 }
 
@@ -227,35 +287,46 @@ fn same(a: &D3D12_RESOURCE_DESC, b: &D3D12_RESOURCE_DESC) -> bool {
 }
 
 fn place(address: usize, desc: &D3D12_RESOURCE_DESC) -> Option<(ID3D12Heap, u64)> {
-    let range = crate::regions::pool_range_of(address)?;
+    crate::regions::pool_range_of(address)?;
     if !crate::cardmem::share_pool() {
         return None;
     }
-    let placement = crate::regions::pool_placements();
     let mut g = state();
     let s = g.as_mut()?;
+    let mut placement = crate::regions::pool_placements();
+    let mut range = crate::regions::pool_range_of(address)?;
     if !s.layouts.iter().any(|l| l.range == range && l.placement == placement) {
+        // The placement and its reservations read together: the title may
+        // place the pool again between two separate reads.
+        let (current, live) = crate::regions::pool_snapshot();
+        placement = current;
+        range = live.iter().copied().find(|&(base, end)| base <= address && address < end)?;
         // The layouts of placements before this one go, and of reservations
         // the title freed: their heaps stay with what is still placed in
         // them.
-        let live = crate::regions::pool_ranges();
-        s.layouts.retain(|l| l.placement == placement && live.contains(&l.range));
-        s.refused.retain(|r| r.2 == placement && live.contains(&(r.0, r.1)));
-        if s.refused.contains(&(range.0, range.1, placement)) {
-            return None;
-        }
-        match lay_out(&s.members, range, placement) {
-            Ok(layout) => s.layouts.push(layout),
-            Err(Why::Busy) => {
-                COUNT[BUSY].fetch_add(1, Relaxed);
+        s.layouts.retain(|l| layout_live(l.placement, l.range, placement, &live));
+        s.refused.retain(|r| layout_live(r.2, (r.0, r.1), placement, &live));
+        if !s.layouts.iter().any(|l| l.range == range && l.placement == placement) {
+            if s.refused.contains(&(range.0, range.1, placement)) {
                 return None;
             }
-            Err(Why::NoHeap) => {
-                COUNT[NO_HEAP].fetch_add(1, Relaxed);
-                s.refused.push((range.0, range.1, placement));
-                return None;
+            match lay_out(&s.members, range, placement) {
+                Ok(layout) => s.layouts.push(layout),
+                Err(Why::Busy) => {
+                    COUNT[BUSY].fetch_add(1, Relaxed);
+                    return None;
+                }
+                Err(Why::NoHeap) => {
+                    COUNT[NO_HEAP].fetch_add(1, Relaxed);
+                    s.refused.push((range.0, range.1, placement));
+                    return None;
+                }
             }
         }
+    }
+    // Placed again meanwhile: this layout is of a placement gone.
+    if crate::regions::pool_placements() != placement || crate::regions::pool_range_of(address) != Some(range) {
+        return None;
     }
     let layout = s.layouts.iter().find(|l| l.range == range && l.placement == placement)?;
     let Some(place) = layout.places.get(&address) else {
@@ -504,7 +575,7 @@ fn lay_out(members: &BTreeMap<usize, Member>, range: (usize, usize), placement: 
         .enumerate()
         .map(|(i, o)| (o.address, Place { heap: o.heap, offset: offsets[i], desc: o.desc }))
         .collect();
-    Ok(Layout { range, placement, heaps, places })
+    Ok(Layout { range, placement, heaps, bytes: held, places })
 }
 
 /// The size and alignment of a texture of `desc` made castable to `casts`,
@@ -599,6 +670,15 @@ fn allowed_overlap(common: u64, bytes_a: u64, size_a: u64, bytes_b: u64, size_b:
 #[cfg(test)]
 mod overlap_tests {
     use super::allowed_overlap;
+
+    #[test]
+    fn obsolete_alias_layouts_are_not_kept_by_an_address_reused_at_reset() {
+        use super::layout_live;
+        assert!(layout_live(2, (10, 20), 2, &[(10, 20)]));
+        assert!(!layout_live(1, (10, 20), 2, &[(10, 20)]));
+        assert!(!layout_live(2, (10, 20), 2, &[(30, 40)]));
+        assert!(!layout_live(2, (10, 20), 2, &[]));
+    }
 
     #[test]
     fn allowed_overlap_scales_common_console_bytes_to_host_size() {
