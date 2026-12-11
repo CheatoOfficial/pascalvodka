@@ -6,7 +6,7 @@ PascalVODKA is an unofficial fork of VODKA with the GTX 10 (Pascal) support of p
 
 - **PascalVODKA** — maintained by CheatoOfficial and contributors: [CheatoOfficial/pascalvodka](https://github.com/CheatoOfficial/pascalvodka).
   - Ported the GTX 10 pack onto VODKA.
-  - Ported MVFG (multi-frame generation on any card) and `LARP_FG_TURN_RESET` (camera-turn reset).
+  - Ported MVFG (multi-frame generation on any card, by Omnicrash; see [below](#where-mvfg-comes-from)) and `LARP_FG_TURN_RESET` (camera-turn reset).
   - Added the Windows system D3D12 runtime selector (`LARP_AGILITY=0`), the `exposure` setting, optional full pipeline retention at startup, the MVFG HUD-less capture, `LARP_HITCH_MS` hitch logging, and `LARP_RESERVE_F5` for the Kerosene trainer.
 
 ## Base fork
@@ -23,15 +23,24 @@ PascalVODKA is an unofficial fork of VODKA with the GTX 10 (Pascal) support of p
   - Clean ray misses (`LARP_RT_MISS`), barycentric/16-bit lowering, and the TEX LAYOUT hang skip.
   - The phone-screen-by-day fix, the far-cascade shadow skip (`GTX10_OMBRES`), the `LARP_LEAVE_OUT` skip list, and the pack launcher.
 
-### pascal-gtx10's credits, carried over
+### Where the GTX 10 code comes from
 
-pascal-gtx10's own README names the projects its changes came from or were adapted from. They are credited here as required by that project's license:
+pascal-gtx10 names the projects its changes came from or were adapted from, and the ported code cites their commits. They are credited here as their licenses require:
 
 - **larp** — the Xbox Series compatibility layer; GPL-3.0. [larpcity/larp](https://github.com/larpcity/larp).
-- **meshemu** — by **JamieTheAnything**, GPL-3.0. The mesh-shader emulation that lets Pascal cards run the title's mesh pipelines.
-- **VIctory-Hydra** — the indirect-light stand-in adapted for the pack.
-- **AMRIATO** — the list of left-out mesh programs used by the skip path.
-- **darner-nomesh-patch** — GPL-3.0. The far-shadows option (`GTX10_OMBRES`).
+- **FF7:Rebirth Mesh-Shaderless patch** ("meshemu") — first written by **JamieTheAnything**; GPL-3.0. The `d3d12.dll` proxy and shader converter that emulate mesh shaders, which `meshemu.rs` drives. Its handling of draws that overflow its working buffer follows **lonewolf0622**'s [DirectMesh](https://github.com/lonewolf0622/Mesh-Shaders-for-Rdna-1-). [JimmyMcThiccus/FF7-Rebirth-Mesh-Shaderless-patch](https://github.com/JimmyMcThiccus/FF7-Rebirth-Mesh-Shaderless-patch).
+- **AMRIATO** — by **3amriiato**; GPL-3.0. The corner draws for indirect mesh dispatches, the hardware-adapter choice for two-card systems, the NaN scrub and the preset of left-out mesh programs (`LARP_LEAVE_OUT`). [3amriiato/AMRIATO](https://github.com/3amriiato/AMRIATO).
+- **VIctory-NVIDIA** — by **trustno1-coder**; GPL-3.0-or-later. The NaN scrub's origin (`77e13a9`), by way of AMRIATO. The repository is no longer online.
+- **VIctory-Hydra** — by **ToLIMan**; GPL-3.0. The indirect-light stand-in (`ambient.rs`) and its hook after the title's dispatches (`60d36c72`). [ToLIManl/VIctory-Hydra](https://github.com/ToLIManl/VIctory-Hydra).
+- **VIctory-Belobug-AMD** — by **beloooo**; GPL-3.0-or-later. Where a stand-in for the traced indirect light can go, and its shading in creases (`06031237`, `4f45ab88`, `cd9f78ce`). The original repository is gone; a mirror is at [Dxhiio/VIctory-Belobug-AMD](https://github.com/Dxhiio/VIctory-Belobug-AMD).
+- **VIctory-7900XTX** — by **avatarmanz**; GPL-3.0-or-later. The stand-in's light band (`77137b9`, `126acb3`). The repository is no longer online.
+- **darner-nomesh-patch** (now larp-nomesh-patch) — by **cgz12345**. The far-cascade shadow skip (`GTX10_OMBRES`) and the barycentric fallback method. [cgz12345/larp-nomesh-patch](https://github.com/cgz12345/larp-nomesh-patch).
+
+### Where MVFG comes from
+
+- **MVFG** — written by **Omnicrash** for larpcity/larp ([#98](https://github.com/larpcity/larp/pull/98), `8f9b63f`), ported from the PS5 frame generator of the same title.
+- **ps5-mvfg** — by **Swordpdf** and contributors; GPL-3.0. That PS5 frame generator, where MVFG's rules and their numbers were tuned. [Swordpdf/ps5-mvfg](https://github.com/Swordpdf/ps5-mvfg).
+- **`LARP_FG_TURN_RESET`** — first written for pascal-gtx10 in [cicicitroen/pascal-gtx10#27](https://github.com/cicicitroen/pascal-gtx10/pull/27).
 
 ## Other upstream projects credited by VODKA
 
