@@ -1,8 +1,8 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
   - name: Questions and help
-    url: https://fluxer.gg/KWtkSeP9
-    about: Setup questions and quick help on the VODKA Fluxer server.
+    url: https://github.com/CheatoOfficial/pascalvodka/issues
+    about: Open an issue with your card, driver version and log.
   - name: AMD graphics cards
     url: https://github.com/larpcity/larp/releases
-    about: VODKA is NVIDIA only. On AMD, please use LarpCity's AMD build.
+    about: This fork targets NVIDIA. On AMD, please use LarpCity's AMD build.
