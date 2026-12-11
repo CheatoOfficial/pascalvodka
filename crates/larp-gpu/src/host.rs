@@ -1693,7 +1693,15 @@ fn create() -> windows::core::Result<Host> {
             }
         }
         let mut device: Option<ID3D12Device> = None;
-        D3D12CreateDevice(None, D3D_FEATURE_LEVEL_12_0, &mut device)?;
+        if let Some((adapter, name, memory)) = larp_shader::emit::host::hardware_adapter() {
+            match D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_12_0, &mut device) {
+                Ok(()) => tracing::info!(adapter = %name, memory_mb = memory >> 20, "host device: selected adapter"),
+                Err(error) => tracing::warn!(adapter = %name, %error, "host device: falling back to the default adapter"),
+            }
+        }
+        if device.is_none() {
+            D3D12CreateDevice(None, D3D_FEATURE_LEVEL_12_0, &mut device)?;
+        }
         let device = device.ok_or_else(windows::core::Error::empty)?;
         // Before any swap chain is made (skip Streamline if Intel XeSS FG is requested).
         if !crate::xefg::on() {
@@ -1895,6 +1903,7 @@ pub(crate) struct HostList {
     /// to the textures when the list is submitted
     /// ([`HostList::layouts_submitted`]).
     entries: Mutex<Vec<(std::sync::Arc<crate::resource::HostTexture>, [u32; 6], u32)>>,
+    hudless: AtomicU64,
     /// The textures of the layer's own that the list has out of their
     /// resting state now, each with the state it is in
     /// ([`HostList::own_use`]): back there before the list closes.
@@ -6815,6 +6824,7 @@ impl Host {
                 scratch: Mutex::default(),
                 named: Mutex::default(),
                 entries: Mutex::default(),
+                hudless: AtomicU64::new(0),
                 away: Mutex::default(),
                 twins: Mutex::default(),
                 pass_state: std::sync::atomic::AtomicBool::new(false),
@@ -10257,6 +10267,7 @@ impl Host {
                 // Its title barriers run, in this order: the layouts they
                 // leave are the textures' from here.
                 list.layouts_submitted();
+                crate::hudless::submitted(list.hudless.swap(0, Ordering::Relaxed));
                 lists.push(Some((*list.list).clone()));
             }
             if send_title_list && can_append_prelude(unique && fold_barriers, write_mark, separate) && list.pending_close() {
@@ -11023,6 +11034,14 @@ impl Drop for HostList {
 }
 
 impl HostList {
+    pub(crate) fn hudless(&self) -> u64 {
+        self.hudless.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn mark_hudless(&self, id: u64) {
+        self.hudless.store(id, Ordering::Relaxed);
+    }
+
     /// The timestamp heap and its read-back buffer (diagnostics, timing on).
     #[cfg(feature = "diagnostics")]
     fn stamps(&self) -> Option<&(ID3D12QueryHeap, ID3D12Resource)> {
@@ -11301,6 +11320,7 @@ impl HostList {
     /// What the list kept for its last recording goes. Only after the
     /// list's last submission finished.
     fn clear(&self) {
+        crate::hudless::discard(self.hudless.swap(0, Ordering::Relaxed));
         self._alive.used();
         self.id.store(fresh_id(), Ordering::Relaxed);
         self.gpu_work.store(GPU_EMPTY, Ordering::Relaxed);
@@ -13798,7 +13818,7 @@ impl Host {
 
 /// The swap chain formats a presented texture can be copied into: its own
 /// family's.
-fn swap_format(format: DXGI_FORMAT) -> Option<DXGI_FORMAT> {
+pub(crate) fn swap_format(format: DXGI_FORMAT) -> Option<DXGI_FORMAT> {
     Some(match format.0 {
         27..=32 => DXGI_FORMAT_R8G8B8A8_UNORM,
         87 | 90 | 91 => DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -14586,7 +14606,8 @@ impl Host {
         let read_now = crate::capture::wanted(frame) || crate::capture::listed(frame);
         let laid: Vec<crate::dlssfg::Over> = over.iter().map(|plane| (plane.0, plane.1)).collect();
         let xefg = crate::xefg::presents();
-        if !xefg && crate::dlssfg::present(self, &p.swap_chain, shown, &laid, size, size, format, read_now) {
+        let hudless = crate::hudless::presented(texture);
+        if !xefg && crate::dlssfg::present(self, &p.swap_chain, shown, &laid, size, size, format, read_now, hudless) {
             p.meter.frame(p.hwnd);
             return Some(false);
         }
@@ -14622,7 +14643,9 @@ impl Host {
             // Its card time under its own name; it goes with the
             // submission made of it below (`crate::cardzones::layer`).
             crate::cardzones::layer(list, false, "layer: the present's copy");
-            let (mut read, mut unread) = crate::barriers::bracket(shown, crate::barriers::ACCESS_COPY_SOURCE);
+            let exposure = !xefg && crate::planes::exposure_active();
+            let access = if exposure { crate::barriers::ACCESS_SHADER_RESOURCE } else { crate::barriers::ACCESS_COPY_SOURCE };
+            let (mut read, mut unread) = crate::barriers::bracket(shown, access);
             for plane in &over {
                 let (there, from) = crate::barriers::bracket(plane.0, crate::barriers::ACCESS_SHADER_RESOURCE);
                 read.extend(there);
@@ -14637,22 +14660,38 @@ impl Host {
                 list.ResourceBarrier(&[transition(&back, *state, next)]);
                 *state = next;
             };
-            to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
-            list.CopyResource(&back, texture);
+            if exposure {
+                to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
+                if !crate::planes::record(self, list, &back, size, format, texture, format, false) {
+                    // If the colour pass failed, use the unadjusted image.
+                    let (there, from) = crate::barriers::bracket(shown, crate::barriers::ACCESS_COPY_SOURCE);
+                    crate::barriers::record_textures(list, &unread);
+                    crate::barriers::record_textures(list, &there);
+                    to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
+                    list.CopyResource(&back, texture);
+                    crate::barriers::record_textures(list, &from);
+                    crate::barriers::record_textures(list, &read);
+                }
+            } else {
+                to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
+                list.CopyResource(&back, texture);
+            }
             if xefg {
                 if let Some(inputs) = crate::xefg::tag(list, texture, D3D12_RESOURCE_STATE_COPY_SOURCE, [width, height]) {
                     copy.hold(Box::new(inputs));
                 }
             }
             if drawn {
-                to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
+                if state != D3D12_RESOURCE_STATE_RENDER_TARGET {
+                    to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
+                }
                 for plane in &over {
                     crate::planes::record(self, list, &back, size, format, &plane.0.texture, plane.1, true);
                 }
             }
             let capture = crate::capture::wanted(frame)
                 .then(|| {
-                    if drawn && !crate::capture::scene_only() {
+                    if exposure || (drawn && !crate::capture::scene_only()) {
                         to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);
                         crate::capture::read_back(&self.device, list, &back)
                     } else {

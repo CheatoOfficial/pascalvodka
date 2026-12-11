@@ -135,7 +135,8 @@ impl Pending {
         // start after the first, the listed ones with a blob on disk are passed
         // over undescribed (no shader translation, no root signature). A draw
         // asking for it since makes it now; one asking later finds it released.
-        let warming = !self.computes() && self.asked.load(Ordering::Relaxed) == u64::MAX;
+        let retain = keep_graphics_pipelines() || (keep_world_load() && !holding_input() && !WORLD_LOADED.load(Ordering::Relaxed));
+        let warming = !retain && !self.computes() && self.asked.load(Ordering::Relaxed) == u64::MAX;
         let expected = if warming { super::manifest::expected(&self.key) } else { None };
         let decision = super::manifest::warm_decision(
             super::manifest::mode(),
@@ -186,7 +187,7 @@ impl Pending {
             return;
         };
         let compute = made.is_some() && self.computes();
-        let keep = made.is_none() || compute || {
+        let keep = made.is_none() || compute || retain || {
             let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
             let asked = self.asked.load(Ordering::Relaxed) != u64::MAX;
             if !asked {
@@ -1151,6 +1152,26 @@ const HOLD_EMPTY: Duration = Duration::from_secs(3);
 /// Whether the title stands in [`wait_until_all_made`] (its watchdog is
 /// fed meanwhile, [`feeder`]).
 static AT_PHASES: AtomicBool = AtomicBool::new(false);
+// The render-phase wait closes the world-load retention window.
+static WORLD_LOADED: AtomicBool = AtomicBool::new(false);
+
+fn keep_graphics_pipelines() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| keep_switch("LARP_KEEP_GRAPHICS_PIPELINES"))
+}
+
+fn keep_world_load() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| keep_switch("LARP_KEEP_WORLD_LOAD"))
+}
+
+fn keep_switch(name: &str) -> bool {
+    let enabled = std::env::var(name).is_ok_and(|v| v.trim() == "1");
+    if enabled {
+        tracing::info!(name, "pipelines: retention enabled");
+    }
+    enabled
+}
 
 /// Returns when no pipeline is queued or being made: called on the
 /// title's thread where the title itself waits for all its pipeline jobs,
@@ -1174,6 +1195,7 @@ pub fn wait_until_all_made() {
     while WAITING.load(Ordering::Relaxed) > 0 {
         std::thread::sleep(Duration::from_millis(50));
     }
+    WORLD_LOADED.store(true, Ordering::Relaxed);
     AT_PHASES.store(false, Ordering::Relaxed);
     sync_driver_compiler_priority(false);
     tracing::info!(
