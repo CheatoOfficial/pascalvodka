@@ -90,6 +90,7 @@ mod halves;
 mod host;
 mod indirect;
 mod meshemu;
+mod mvfg;
 pub mod list;
 #[cfg(feature = "diagnostics")]
 mod loopreport;
