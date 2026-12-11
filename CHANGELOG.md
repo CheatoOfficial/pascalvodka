@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.1 - Install that cannot be got wrong: launcher, preflight, and the truth about LARP_AGILITY
+
+Answers the two questions the 0.6.0 package left open, without the user having to read a changelog.
+
+### Added
+- **`Run-Pascal.cmd`** at the package root: sets the tuned Pascal profile (FSR 0.7, MVFG 3x, 60 cap, Xbox prompts, windowed, hitch log) and starts the layer on the game you point it at. No environment variables to type.
+- **`scripts/check-install.ps1`**: preflight that names what is missing and the command that fixes it - the layer, the mesh proxy (`bin\d3d12.dll`), the FSR loader, a stray Agility SDK folder, the game path.
+
+### Corrected
+- **`LARP_AGILITY` is not needed with this package.** It ships no `D3D12\` folder, so `agility.rs` already asks Windows for its own `D3D12Core.dll` (logged as `no D3D12\D3D12Core.dll beside larp.exe`). The variable is only needed by people who copy the pascal-gtx10 pack over a build, which brings the Agility SDK that crashes GTX 10 at world entry.
+- **README says plainly: do not copy the pack's files over this folder.** That replaces the layer instead of patching it; this package is already the patched layer.
+
 ## 0.6.0 - Self-contained Pascal release: mesh proxy in the package, versioned updates
 
 ### Packaging

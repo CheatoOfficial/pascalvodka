@@ -44,9 +44,26 @@ Conditions: tuned `settings.ini`, full textures, shadows on, effects high, rende
 
 The release already carries **`bin\d3d12.dll`**, the mesh-shader proxy from the pascal-gtx10 pack. On a GTX 10 card it is required: it converts the title's mesh draws into vertex draws, and without it those draws are dropped. You still fetch the FidelityFX runtime (FSR) yourself with `scripts\get-runtimes.ps1 -Components FSR`.
 
+**Do not copy files from the pascal-gtx10 pack over this folder.** That is a different build layout: it brings the Agility SDK (`D3D12\`) and its own `larp.exe`, and pasting it in replaces the layer instead of patching it. This package is the patched layer already.
+
+**You do not need `LARP_AGILITY` on this package.** It ships no `D3D12\` folder, so the layer asks Windows for its own `D3D12Core.dll` on its own (the log says `no D3D12\D3D12Core.dll beside larp.exe`). Only set `LARP_AGILITY=0` if you added an Agility SDK folder yourself; the pack's 1.620 runtime is what crashes GTX 10 cards at world entry.
+
 ## Quick start
 
 Download `vodka-win64.zip` and `SHA256SUMS.txt` from the latest [release](https://github.com/CheatoOfficial/pascalvodka/releases). Compare the listed hash with the output of `Get-FileHash -Algorithm SHA256 .\vodka-win64.zip`, then extract the ZIP to a writable folder outside your game directory. To build it yourself, see [Build from source](#build-from-source).
+
+```powershell
+# 1. the upscaler runtime (FSR); skip D3D12 on a GTX 10
+.\scripts\get-runtimes.ps1 -Components FSR
+
+# 2. check that everything the layer needs is in place
+.\scripts\check-install.ps1 "F:\Games\GTA VI\game_scarlett_master.exe"
+
+# 3. play
+.\Run-Pascal.cmd "F:\Games\GTA VI\game_scarlett_master.exe"
+```
+
+`check-install.ps1` names whatever is missing and the command that fixes it. `Run-Pascal.cmd` sets the tuned Pascal profile (FSR at 0.7, MVFG 3×, 60 cap, Xbox prompts, windowed) and starts the layer on the game you point it at.
 
 ### GUI launcher
 
@@ -71,14 +88,14 @@ Run `.\vodka.exe config` to see the active data and cache paths. On Windows they
 
 ### GTX 10 settings
 
-On a Pascal card, set `LARP_AGILITY=0` (Windows' own D3D12 runtime; the Agility SDK crashes GTX 10 at world entry) and pick the layer's own frame generator:
+Pick the layer's own frame generator; nothing else is Pascal-specific:
 
 ```ini
 frame_generator = mvfg
 frame_generation = 3x
 ```
 
-`LARP_FRAME_RATE` pins the rendered rate (for example `20`) so the generated frames land evenly; `LARP_FG_TURN_RESET=8` shows the real frame when the camera turns more than 8 degrees between two real frames. The pack's ambient light stand-in is tuned live in `ambient-live.txt`; `GTX10_OMBRES=far` skips distant cascade shadow draws.
+`LARP_FRAME_RATE` pins the rendered rate (for example `20`) so the generated frames land evenly; `LARP_FG_TURN_RESET=8` shows the real frame when the camera turns more than 8 degrees between two real frames. The pack's ambient light stand-in is tuned live in `ambient-live.txt`; `GTX10_OMBRES=far` skips distant cascade shadow draws. `LARP_AGILITY=0` is only for a folder that has an Agility SDK `D3D12\` in it.
 
 ### Native DLSS Frame Generation on RTX 20/30/40/50 (Built-in MFG-Unlocker)
 
