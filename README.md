@@ -84,7 +84,9 @@ It fetches the FSR runtime, checks the package, verifies the game folder, runs t
 
 ### First launch
 
-Pipelines compile once (a few minutes, a counter at the top of the screen). Every launch after that is quick. If something looks wrong, run `.\scripts\check-install.ps1` first — it is the same check `Install.cmd` runs.
+Pipelines compile once (a few minutes, a counter at the top of the screen). Every launch after that is quick.
+
+`Install.cmd` offers to precompile them during setup, so the first launch is instant — it takes 10–30 minutes once and can be skipped with `n`, or run later with `.\scripts\install.ps1 -Precompile`. If something looks wrong, run `.\scripts\check-install.ps1` first; it is the same check `Install.cmd` runs.
 ### GUI launcher
 
 Keep `vodka-launcher.exe` beside `vodka.exe` and open it. Point it to your game folder, install the verified runtimes (including NVIDIA Streamline and built-in **MFG-Unlocker** for RTX 20/30/40 DLSS Frame Generation), customize your theme in **Settings → Game & Paths** (synced live to the in-game `F9` performance HUD, `F10` menu, and Compiling Pipelines banner via `LARP_OVERLAY_THEME`), remap controls in **Settings → Keybinds**, adjust your quick graphics settings on the Play screen, and hit **Play**. Settings auto-save directly to `settings.ini` and the launcher config, and the launcher automatically checks GitHub Releases for SHA-256-verified updates. The launcher uses Microsoft Edge WebView2.

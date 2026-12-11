@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.5 - the installer offers the precompile
+
+First launch compiles ~26k shaders and their pipelines. `Install.cmd` now asks whether to do that during setup, so the first launch is instant for anyone who says yes.
+
+### Added
+- **`install.ps1 -Precompile` / `-NoPrecompile`**, and an interactive prompt (`[y/N]`, skipped when `-NoLaunch` is used) that states the cost: 10-30 minutes once, mostly GPU. It runs `vodka.exe prepare-shaders --pipelines "<game folder>"`, which warms the same shader cache and host pipelines `run` will use, and the work done before an interrupt is kept.
+- The launcher message at the end now reflects whether the precompile ran.
+
+### Fixed
+- The installer treated a non-zero `$LASTEXITCODE` from `import-game.ps1` as a failure even when the import succeeded (a PowerShell script's `exit` does not set it there). It now verifies `game-path.txt` and the executable instead.
+
 ## 0.6.4 - One-command install
 
 The README asked for four commands and a path typed twice. Now it is one command, and the README is written around it.

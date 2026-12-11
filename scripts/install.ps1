@@ -6,7 +6,9 @@
 param(
     [string]$GameFolder,
     [switch]$NoLaunch,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$Precompile,
+    [switch]$NoPrecompile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -75,7 +77,14 @@ if (-not (Test-Path $import)) {
         Write-Host '  Where is the game? It is the folder holding game_scarlett_master.exe.'
         & $import
     }
-    if ($LASTEXITCODE -ne 0) { $fail++ }
+    # Trust the result, not $LASTEXITCODE (a script's exit does not set it here).
+    $remembered = Join-Path $root 'game-path.txt'
+    $imported = $false
+    if (Test-Path $remembered) {
+        $folder = (Get-Content $remembered -Raw | ConvertFrom-Json).folder
+        $imported = Test-Path (Join-Path $folder 'game_scarlett_master.exe')
+    }
+    if (-not $imported) { $fail++ }
 }
 
 # 4. preflight
@@ -90,13 +99,43 @@ if ($fail) {
     exit 1
 }
 
-# 5. play
+# 5. precompile (offered, never assumed)
+Step 5 'First launch'
+$remember = Join-Path $root 'game-path.txt'
+$game = $null
+if (Test-Path $remember) { $game = (Get-Content $remember -Raw | ConvertFrom-Json).folder }
+
+$doPre = $false
+if ($Precompile) { $doPre = $true }
+elseif (-not $NoPrecompile -and -not $NoLaunch) {
+    Write-Host '  Precompiling now makes the first launch instant instead of a few minutes.'
+    Write-Host '  It runs once and takes about 10-30 minutes, mostly GPU.'
+    $ans = Read-Host '  Precompile pipelines now? [y/N]'
+    if ($ans -match '^(y|yes)$') { $doPre = $true }
+}
+
+if ($doPre -and $game) {
+    Write-Host '  precompiling (a PROGRESS counter runs; Ctrl+C stops it and the work so far is kept)...'
+    $exe = Join-Path $root 'vodka.exe'
+    if (Test-Path (Join-Path $root 'fsr\amd_fidelityfx_loader_dx12.dll')) { $env:LARP_FSR_PATH = Join-Path $root 'fsr' }
+    Push-Location $root
+    try { & $exe prepare-shaders --pipelines $game } finally { Pop-Location }
+    if ($LASTEXITCODE -eq 0) { Write-Host '  ok   pipelines warmed' -ForegroundColor Green }
+    else { Write-Host '  precompile did not finish - the game still runs, its first launch is just slower' -ForegroundColor Yellow }
+} elseif ($doPre) {
+    Write-Host '  no game folder imported, so nothing to precompile' -ForegroundColor Yellow
+} else {
+    Write-Host '  skipped - the first launch will compile pipelines itself'
+    Write-Host '  (run .\scripts\install.ps1 -Precompile later to do it ahead of time)'
+}
+
+# 6. play
 Write-Host ''
 Write-Host 'Ready.' -ForegroundColor Green
 if ($NoLaunch) {
     Write-Host 'Start it with:  .\Run-Pascal.cmd'
     exit 0
 }
-Write-Host 'Starting the game (first launch compiles pipelines, once)...' -ForegroundColor Cyan
+if ($doPre -and $game) { Write-Host 'Starting the game...' -ForegroundColor Cyan } else { Write-Host 'Starting the game (first launch compiles pipelines, once)...' -ForegroundColor Cyan }
 Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', (Join-Path $root 'Run-Pascal.cmd') -WorkingDirectory $root
 exit 0
