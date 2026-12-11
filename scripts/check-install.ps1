@@ -17,22 +17,27 @@ Write-Host ""
 # 1. the layer
 if (Test-Path (Join-Path $root 'vodka.exe')) { Pass 'vodka.exe' } else { Fail 'vodka.exe' 'extract the release ZIP again' }
 
-# 2. the mesh proxy: without it a GTX 10 renders almost nothing
-$proxy = Join-Path $root 'bin\d3d12.dll'
+# 2. the mesh proxy: it must be BESIDE vodka.exe - the layer loads it by that path
+$proxy = Join-Path $root 'd3d12.dll'
 if (Test-Path $proxy) {
     $len = (Get-Item $proxy).Length
-    if ($len -eq 698880) { Pass ("bin\d3d12.dll (mesh proxy, " + $len + " bytes)") }
-    else { Info ("bin\d3d12.dll is " + $len + " bytes, expected 698880 - probably a different pack version") }
+    if ($len -eq 698880) { Pass ("d3d12.dll (mesh proxy, " + $len + " bytes)") }
+    else { Info ("d3d12.dll is " + $len + " bytes, expected 698880 - probably a different pack version") }
 } else {
-    Fail 'bin\d3d12.dll (mesh-shader proxy)' 're-extract the release ZIP; without it the world renders almost empty'
+    Fail 'd3d12.dll beside vodka.exe (mesh-shader proxy)' 're-extract the release ZIP; without it the world renders almost empty'
 }
 
-# 3. FSR
+# 3. the patch's own folder, also beside the exe
+$conv = Join-Path $root 'meshemu\tools\meshemu-conv.exe'
+if (Test-Path $conv) { Pass 'meshemu\ (skip lists and converter)' }
+else { Fail 'meshemu\tools\meshemu-conv.exe' 're-extract the release ZIP; the proxy needs its converter and skip lists' }
+
+# 4. FSR
 $fsr = Join-Path $root 'fsr\amd_fidelityfx_loader_dx12.dll'
 if (Test-Path $fsr) { Pass 'fsr\ (FidelityFX loader)' }
 else { Fail 'fsr\amd_fidelityfx_loader_dx12.dll' '.\scripts\get-runtimes.ps1 -Components FSR' }
 
-# 4. the Agility SDK must NOT be there on Pascal unless AGILITY=0
+# 5. the Agility SDK must NOT be there on Pascal unless AGILITY=0
 $agility = Join-Path $root 'D3D12\D3D12Core.dll'
 if (Test-Path $agility) {
     if ($env:LARP_AGILITY -eq '0') { Pass 'D3D12\ present and LARP_AGILITY=0' }
@@ -41,7 +46,7 @@ if (Test-Path $agility) {
     Pass 'no D3D12\ folder (Windows own runtime is used - correct for GTX 10)'
 }
 
-# 5. the game
+# 6. the game
 if (-not $GameExe) { $GameExe = $env:PASCALVODKA_GAME }
 if ($GameExe) {
     if (Test-Path $GameExe) { Pass ("game: " + $GameExe) }
@@ -50,7 +55,7 @@ if ($GameExe) {
     Info 'game path not given - pass it as the first argument to check it too'
 }
 
-# 6. how to launch
+# 7. how to launch
 Write-Host ""
 if ($bad -eq 0) {
     Write-Host "All checks passed. Start it with:" -ForegroundColor White

@@ -253,13 +253,7 @@ $stage = Join-Path $dist ('.release-' + [guid]::NewGuid().ToString('N') + '.part
 $payload = Join-Path $stage $package
 $backup = Join-Path $stage 'previous'
 
-$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CREDITS.md', 'CHANGELOG.md', 'Run-Pascal.cmd')
-$subfolders = @{
-    'scripts' = '^(get-runtimes|check-install)\.ps1$'
-    'licenses' = '^(D3D12MA-(LICENSE|NOTICES)|VI-Ultrawide-CREDITS)\.txt$'
-    'shader-replace' = '^[0-9a-f]{16}\.(compute|pixel|vertex|mesh)\.(dxil|views|interface)$'
-    'bin' = '^d3d12\.dll$'
-}
+$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CREDITS.md', 'CHANGELOG.md', 'Run-Pascal.cmd', 'd3d12.dll')
 $copies = [ordered]@{
     'LICENSE' = 'LICENSE'
     'README.md' = 'README.md'
@@ -271,7 +265,20 @@ $copies = [ordered]@{
     'licenses/D3D12MA-LICENSE.txt' = 'crates\larp-gpu\d3d12ma\LICENSE.txt'
     'licenses/D3D12MA-NOTICES.txt' = 'crates\larp-gpu\d3d12ma\NOTICES.txt'
     'licenses/VI-Ultrawide-CREDITS.txt' = 'crates\larp-ultrawide\CREDITS.txt'
-    'bin/d3d12.dll' = 'third-party\meshemu\d3d12.dll'
+    # The mesh proxy goes BESIDE the exe: larp-gpu loads it as
+    # `<exe folder>\d3d12.dll` (meshemu.rs, `export`), not from a bin\ folder.
+    'd3d12.dll' = 'third-party\meshemu\d3d12.dll'
+}
+# The patch's own folder sits beside the exe too: its skip lists, corner list
+# and the converter it runs. Its dump\ is a cache and its *.log are noise.
+$meshemuSrc = Join-Path $repo 'third-party\meshemu\meshemu'
+if (Test-Path -LiteralPath $meshemuSrc) {
+    foreach ($file in Get-ChildItem -LiteralPath $meshemuSrc -Recurse -File) {
+        if ($file.Name -in @('convert.log', 'meshemu.log')) { continue }
+        if ($file.FullName -match '\\dump\\') { continue }
+        $rel = $file.FullName.Substring($meshemuSrc.Length + 1).Replace('\', '/')
+        $copies['meshemu/' + $rel] = 'third-party\meshemu\meshemu\' + $rel.Replace('/', '\')
+    }
 }
 
 # A release folder where someone installed runtimes or copied personal data is in use.
@@ -281,18 +288,17 @@ if (Test-Path -LiteralPath $release) {
         ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw "Expected a normal release folder at '$release'."
     }
-    foreach ($item in Get-ChildItem -LiteralPath $release -Force) {
+    $allowed = @{}
+    foreach ($name in $copies.Keys) { $allowed[$name] = $true }
+    foreach ($name in $rootFiles) { $allowed[$name] = $true }
+    foreach ($shader in $shaderFiles) { $allowed["shader-replace/$($shader.Name)"] = $true }
+    foreach ($item in Get-ChildItem -LiteralPath $release -Recurse -Force) {
         if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
             throw "Move '$($item.FullName)' out of the release folder before rebuilding."
         }
-        if ($item.PSIsContainer -and $subfolders.ContainsKey($item.Name)) {
-            foreach ($file in Get-ChildItem -LiteralPath $item.FullName -Force) {
-                if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-                    $file.Name -notmatch $subfolders[$item.Name]) {
-                    throw "Move '$($file.FullName)' out of the release folder before rebuilding."
-                }
-            }
-        } elseif ($item.PSIsContainer -or $item.Name -notin $rootFiles) {
+        if ($item.PSIsContainer) { continue }
+        $rel = $item.FullName.Substring($release.Length + 1).Replace('\', '/')
+        if (-not $allowed.ContainsKey($rel)) {
             throw "Move '$($item.FullName)' out of the release folder before rebuilding."
         }
     }
@@ -300,14 +306,15 @@ if (Test-Path -LiteralPath $release) {
 
 try {
     New-Item -ItemType Directory -Path $payload -Force | Out-Null
-    foreach ($folder in $subfolders.Keys) {
-        New-Item -ItemType Directory -Path (Join-Path $payload $folder) | Out-Null
-    }
     Copy-Item -LiteralPath $exe -Destination (Join-Path $payload 'vodka.exe')
     Copy-Item -LiteralPath $launcherExe -Destination (Join-Path $payload 'vodka-launcher.exe')
     foreach ($name in $copies.Keys) {
-        Copy-Item -LiteralPath (Join-Path $repo $copies[$name]) -Destination (Join-Path $payload $name)
+        $dest = Join-Path $payload $name
+        $parent = Split-Path -Parent $dest
+        if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+        Copy-Item -LiteralPath (Join-Path $repo $copies[$name]) -Destination $dest
     }
+    New-Item -ItemType Directory -Path (Join-Path $payload 'shader-replace') -Force | Out-Null
     foreach ($shader in $shaderFiles) {
         Copy-Item -LiteralPath $shader.FullName -Destination (Join-Path $payload 'shader-replace')
     }

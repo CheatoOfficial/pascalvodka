@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.2 - The proxy now sits where the layer looks for it
+
+0.6.1 shipped `bin\d3d12.dll`, but `larp-gpu` loads the patch as `<folder of vodka.exe>\d3d12.dll`
+(`meshemu.rs`, `export`). With the exe at the package root and the proxy in `bin\`, the patch reported
+`patch=false` and the mesh draws were dropped: a clean extract rendered almost nothing. Found by
+running the published ZIP in an empty folder and reading its log.
+
+### Fixed
+- **`d3d12.dll` ships beside `vodka.exe`**, with the patch's own **`meshemu\`** folder (skip lists,
+  corner list, `tools\meshemu-conv.exe` and `dxcompiler.dll`), which it also expects there.
+- `scripts/check-install.ps1` checks those two paths and names them if they are missing.
+- The release guard now compares every file in an existing release folder against the exact payload,
+  so a stray file is caught instead of a whole folder being waved through.
+
+### Verified
+- Clean extract in an empty folder, published ZIP: log reads
+  `D3D12 runtime: asking Windows for SDK version 616 (no D3D12\D3D12Core.dll beside larp.exe)`
+  and `mesh shaders: ... is loaded: mesh draws are emulated` (`patch=true`).
+
 ## 0.6.1 - Install that cannot be got wrong: launcher, preflight, and the truth about LARP_AGILITY
 
 Answers the two questions the 0.6.0 package left open, without the user having to read a changelog.
