@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0 - Self-contained Pascal release: mesh proxy in the package, versioned updates
+
+### Packaging
+- **`bin\d3d12.dll` now ships in the release.** This is the mesh-shader to vertex-shader proxy from the pascal-gtx10 pack (meshemu, JamieTheAnything). On a GTX 10 card the layer cannot make mesh pipelines, so without this file the mesh draws are dropped and the world renders mostly empty. The pack had it; our package did not, so a fresh install could not run. Source, hash and licence are recorded in `third-party/meshemu/README.md`.
+- **Plain `0.6.0` version everywhere** (launcher manifests and this changelog). `0.5.5-pascal.1` was a semver pre-release, so a launcher on 0.5.5 was never offered it; from here the launcher's update checker works normally.
+- `scripts/build-release.ps1` copies the proxy into `bin\`, includes it in the zip manifest and in the post-zip verification.
+
+### Stability carried in from the working branch
+- FSR: a dispatch whose sizes are zero or past the context's, or whose jitter or motion-vector scale is not finite, is refused before it reaches the runtime.
+- Frame generation: the previous picture set and generator context are retired before the next is made, so a resolution or generator change never has both on the card.
+- Pool heaps: a layout whose last member went releases its heaps.
+- Pipeline blobs: a refused blob is kept when the device was lost, and dropped only when the blob itself is bad.
+- Mip trimming looks at the card's memory again every 50 ms while a frame stalls.
+- Pipeline bind: plain relaxed read before the swap.
+
 ## 0.5.5 — Warm Pipeline Manifest, Red Smoke Compiler Fix, Ray Reconstruction Moiré Fix, 16:10, Languages & Launcher Polish
 
 > **First launch after upgrading (~5–7 min one-time, >92% cache preserved):** Fixing the `narrow_guarded_selects` shader compiler bug triggers a one-time CPU DXIL re-translation and recompiles only the ~5% of pipelines (`~5,520` of `107,356`) whose DXIL actually changed — **over 92% of your existing D3D12 pipeline blobs remain cached on disk**. Every launch after that uses the new **Warm Pipeline Manifest** (`warm-manifest-v1.bin`) and completes startup in **~10 seconds**.

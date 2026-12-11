@@ -258,6 +258,7 @@ $subfolders = @{
     'scripts' = '^get-runtimes\.ps1$'
     'licenses' = '^(D3D12MA-(LICENSE|NOTICES)|VI-Ultrawide-CREDITS)\.txt$'
     'shader-replace' = '^[0-9a-f]{16}\.(compute|pixel|vertex|mesh)\.(dxil|views|interface)$'
+    'bin' = '^d3d12\.dll$'
 }
 $copies = [ordered]@{
     'LICENSE' = 'LICENSE'
@@ -268,6 +269,7 @@ $copies = [ordered]@{
     'licenses/D3D12MA-LICENSE.txt' = 'crates\larp-gpu\d3d12ma\LICENSE.txt'
     'licenses/D3D12MA-NOTICES.txt' = 'crates\larp-gpu\d3d12ma\NOTICES.txt'
     'licenses/VI-Ultrawide-CREDITS.txt' = 'crates\larp-ultrawide\CREDITS.txt'
+    'bin/d3d12.dll' = 'third-party\meshemu\d3d12.dll'
 }
 
 # A release folder where someone installed runtimes or copied personal data is in use.

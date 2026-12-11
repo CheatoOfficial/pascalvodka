@@ -42,6 +42,8 @@ Conditions: tuned `settings.ini`, full textures, shadows on, effects high, rende
 - A Direct3D 12 GPU and driver with Shader Model 6.6, Resource Binding Tier 3 for direct descriptor indexing, and support for 32-lane waves. Hardware ray tracing requires DXR. The benchmark below used an RTX 3070 and the Series S preset. Other GPUs, drivers, and the Series X preset may behave differently. [Direct3D 12 descriptor indexing requirements](https://microsoft.github.io/DirectX-Specs/d3d/HLSL_SM_6_6_DynamicResources.html#device-capability).
 - Microsoft Direct3D 12 Agility SDK 1.620.2 beside the executable for the RTX feature set. On GTX 10 cards, `LARP_AGILITY=0` makes the layer use Windows' own `D3D12Core.dll` instead; the pack's Agility SDK crashes GTX 10 cards at world entry. The downloader also offers DLSS, FidelityFX, Streamline, and SDL3 for the features you use.
 
+The release already carries **`bin\d3d12.dll`**, the mesh-shader proxy from the pascal-gtx10 pack. On a GTX 10 card it is required: it converts the title's mesh draws into vertex draws, and without it those draws are dropped. You still fetch the FidelityFX runtime (FSR) yourself with `scripts\get-runtimes.ps1 -Components FSR`.
+
 ## Quick start
 
 Download `vodka-win64.zip` and `SHA256SUMS.txt` from the latest [release](https://github.com/CheatoOfficial/pascalvodka/releases). Compare the listed hash with the output of `Get-FileHash -Algorithm SHA256 .\vodka-win64.zip`, then extract the ZIP to a writable folder outside your game directory. To build it yourself, see [Build from source](#build-from-source).
