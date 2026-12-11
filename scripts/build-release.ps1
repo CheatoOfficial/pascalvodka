@@ -253,7 +253,7 @@ $stage = Join-Path $dist ('.release-' + [guid]::NewGuid().ToString('N') + '.part
 $payload = Join-Path $stage $package
 $backup = Join-Path $stage 'previous'
 
-$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CREDITS.md', 'CHANGELOG.md', 'Run-Pascal.cmd', 'd3d12.dll')
+$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CREDITS.md', 'CHANGELOG.md', 'Run-Pascal.cmd', 'Install.cmd', 'd3d12.dll')
 $copies = [ordered]@{
     'LICENSE' = 'LICENSE'
     'README.md' = 'README.md'
@@ -263,6 +263,8 @@ $copies = [ordered]@{
     'scripts/check-install.ps1' = 'scripts\check-install.ps1'
     'scripts/import-game.ps1' = 'scripts\import-game.ps1'
     'Run-Pascal.cmd' = 'Run-Pascal.cmd'
+    'Install.cmd' = 'Install.cmd'
+    'scripts/install.ps1' = 'scripts\install.ps1'
     'licenses/D3D12MA-LICENSE.txt' = 'crates\larp-gpu\d3d12ma\LICENSE.txt'
     'licenses/D3D12MA-NOTICES.txt' = 'crates\larp-gpu\d3d12ma\NOTICES.txt'
     'licenses/VI-Ultrawide-CREDITS.txt' = 'crates\larp-ultrawide\CREDITS.txt'

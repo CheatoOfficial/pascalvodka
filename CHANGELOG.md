@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.4 - One-command install
+
+The README asked for four commands and a path typed twice. Now it is one command, and the README is written around it.
+
+### Added
+- **`Install.cmd`** at the package root: double-click it, or drag your game folder onto it, and paste the folder when asked. It calls the installer with the PowerShell policy bypassed, so nothing has to be configured first.
+- **`scripts/install.ps1`**: package check (layer, proxy, converter), FSR runtime, game folder, preflight, then launch - stopping at the first step that needs attention and naming it. `-NoLaunch` installs without starting; `-Force` re-imports a different folder.
+
+### Changed
+- **README quick start** is now one command plus a table of what each script does, with the by-hand sequence kept underneath for anyone who wants it, and a note on the one-time pipeline compile.
+
 ## 0.6.3 - Intro skip, ported from MiniXS
 
 `Run-Pascal.cmd` now goes straight to the menu instead of playing the intro movie. Story cutscenes are untouched.

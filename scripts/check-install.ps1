@@ -63,8 +63,8 @@ if ($GameExe) {
 Write-Host ""
 if ($bad -eq 0) {
     Write-Host "All checks passed. Start it with:" -ForegroundColor White
-    Write-Host ('  Run-Pascal.cmd "<your game folder>\game_scarlett_master.exe"' + $(if ($GameExe) { '' } else { '' }))
-    Write-Host "  or open vodka-launcher.exe and point it at the game folder."
+    Write-Host "  .\Run-Pascal.cmd          (uses the imported folder)"
+    Write-Host "  .\Install.cmd             (does everything, then starts it)"
 } else {
     Write-Host ("$bad thing(s) missing. Fix those above, then run this again.") -ForegroundColor Yellow
 }

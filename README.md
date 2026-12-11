@@ -50,24 +50,41 @@ The release already carries **`d3d12.dll`** beside `vodka.exe`, the mesh-shader 
 
 ## Quick start
 
-Download `vodka-win64.zip` and `SHA256SUMS.txt` from the latest [release](https://github.com/CheatoOfficial/pascalvodka/releases). Compare the listed hash with the output of `Get-FileHash -Algorithm SHA256 .\vodka-win64.zip`, then extract the ZIP to a writable folder outside your game directory. To build it yourself, see [Build from source](#build-from-source).
+Download `vodka-win64.zip` and `SHA256SUMS.txt` from the latest [release](https://github.com/CheatoOfficial/pascalvodka/releases), compare the hash (`Get-FileHash -Algorithm SHA256 .\vodka-win64.zip`), then extract the ZIP to a writable folder outside your game directory.
+
+**One command does the rest.** Double-click **`Install.cmd`** and paste your game folder when asked, or run:
 
 ```powershell
-# 1. the upscaler runtime (FSR); skip D3D12 on a GTX 10
+.\Install.cmd "F:\Games\YourGameFolder"
+```
+
+It fetches the FSR runtime, checks the package, verifies the game folder, runs the preflight, and launches. Nothing is installed system-wide and no environment variables need setting.
+
+### What it runs
+
+| Script | What it does |
+|---|---|
+| `Install.cmd` | One-click wrapper for `scripts\install.ps1` |
+| `scripts\install.ps1` | The whole sequence: package check → FSR → game folder → preflight → launch |
+| `scripts\get-runtimes.ps1` | Downloads FidelityFX (`-Components FSR`), verified by SHA-256 |
+| `scripts\import-game.ps1` | Checks the folder holds `game_scarlett_master.exe`, saves it to `game-path.txt` |
+| `scripts\check-install.ps1` | Names anything missing and the command that fixes it |
+| `Run-Pascal.cmd` | Starts the layer with the tuned Pascal profile (FSR 0.7, MVFG 3×, 60 cap, intro skipped) |
+
+### By hand, if you prefer
+
+```powershell
 .\scripts\get-runtimes.ps1 -Components FSR
-
-# 2. point the package at your game folder (remembered afterwards)
 .\scripts\import-game.ps1 "F:\Games\YourGameFolder"
-
-# 3. check that everything the layer needs is in place
 .\scripts\check-install.ps1
-
-# 4. play
 .\Run-Pascal.cmd
 ```
 
-`import-game.ps1` checks the folder holds `game_scarlett_master.exe` and saves the path to `game-path.txt`, so nothing needs typing again. `check-install.ps1` names whatever is missing and the command that fixes it. `Run-Pascal.cmd` sets the tuned Pascal profile (FSR at 0.7, MVFG 3×, 60 cap, Xbox prompts, windowed) and starts the layer.
+`import-game.ps1` remembers the folder, so `check-install.ps1` and `Run-Pascal.cmd` take no arguments afterwards.
 
+### First launch
+
+Pipelines compile once (a few minutes, a counter at the top of the screen). Every launch after that is quick. If something looks wrong, run `.\scripts\check-install.ps1` first — it is the same check `Install.cmd` runs.
 ### GUI launcher
 
 Keep `vodka-launcher.exe` beside `vodka.exe` and open it. Point it to your game folder, install the verified runtimes (including NVIDIA Streamline and built-in **MFG-Unlocker** for RTX 20/30/40 DLSS Frame Generation), customize your theme in **Settings → Game & Paths** (synced live to the in-game `F9` performance HUD, `F10` menu, and Compiling Pipelines banner via `LARP_OVERLAY_THEME`), remap controls in **Settings → Keybinds**, adjust your quick graphics settings on the Play screen, and hit **Play**. Settings auto-save directly to `settings.ini` and the launcher config, and the launcher automatically checks GitHub Releases for SHA-256-verified updates. The launcher uses Microsoft Edge WebView2.
