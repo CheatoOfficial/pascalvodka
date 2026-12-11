@@ -44,7 +44,7 @@ $ErrorActionPreference = 'Stop'
 if ($pushed -ne 0) { throw "git push failed ($pushed)" }
 
 # Title and notes from the GitHub release.
-$gh = gh release view $Tag -R skuza-oss/vodka --json name,body | ConvertFrom-Json
+$gh = gh release view $Tag -R CheatoOfficial/pascalvodka --json name,body | ConvertFrom-Json
 
 $release = $null
 try { $release = Invoke-RestMethod -Headers $headers "$api/releases/tags/$Tag" } catch { }
