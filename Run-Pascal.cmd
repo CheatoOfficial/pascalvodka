@@ -56,18 +56,20 @@ if exist "%~dp0dlss\sl.interposer.dll" set "LARP_DLSS_PATH=%~dp0dlss"
 if exist "%~dp0streamline\sl.interposer.dll" set "LARP_STREAMLINE_DIR=%~dp0streamline"
 
 rem --- picture -----------------------------------------------------
-rem  0.7 = 1344x756 internal, upscaled to the output above. 0.5-0.55 is
-rem  softer and faster; 0.75 was the edge on a 1080 Ti.
+rem  0.9 = 1728x976 internal, upscaled to the output above (measured: 81 shown, floor 76).
+rem  0.7 = 1344x752 is the softer, faster step. 1.0 is NOT native: it lands on
 set "LARP_UPSCALER=fsr"
-set "LARP_UPSCALER_SCALE=0.7"
+set "LARP_UPSCALER_SCALE=0.9"
 set "LARP_SHARPENING=0.5"
 set "LARP_TEXTURE_DETAIL=0"
-rem  mvfg = the layer's own generator (any card). 3x = 60 shown from ~20
-rem  rendered. Use 4x for margin against dips.
+rem  FSR Quality (1280x720), which looks softer than 0.9 and only gained fps
+rem  because it renders less. 4x at 0.9 gives the most pixels that hold 60.
 set "LARP_FRAME_GENERATOR=mvfg"
-set "LARP_FRAME_GENERATION=3x"
+set "LARP_FRAME_GENERATION=4x"
 set "LARP_FG_HUDLESS=1"
 set "LARP_FG_TURN_RESET=8"
+rem  Distant shadow cascades drop their mesh draws: free frames (measured).
+set "LARP_SKIP_SHADOW_MESH=far"
 set "LARP_FRAME_RATE=60"
 set "LARP_REFLEX=boost"
 set "LARP_DISPLAY_MODE=windowed"

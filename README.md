@@ -33,7 +33,7 @@ All documentation in this repository is **English only**.
 | Sustained idle in-world, 3x MVFG | **30.7 real fps**, zero frame gaps of 70 ms or more over 10 minutes |
 | Present rate | about 92 presents/s (3 x 30.7), above a 60 Hz display |
 
-Conditions: tuned `settings.ini`, full textures, shadows on, effects high, render scale around 0.7, cap 20 with 4x MVFG, pipeline caches warm. Frame rate depends on the scene, the driver and the card.
+Conditions: tuned `settings.ini`, full textures, shadows on, effects high, render scale 0.9 with 4x MVFG, pipeline caches warm. Frame rate depends on the scene, the driver and the card.
 
 ## Requirements
 
@@ -69,7 +69,7 @@ It fetches the FSR runtime, checks the package, verifies the game folder, runs t
 | `scripts\get-runtimes.ps1` | Downloads FidelityFX (`-Components FSR`), verified by SHA-256 |
 | `scripts\import-game.ps1` | Checks the folder holds `game_scarlett_master.exe`, saves it to `game-path.txt` |
 | `scripts\check-install.ps1` | Names anything missing and the command that fixes it |
-| `Run-Pascal.cmd` | Starts the layer with the tuned Pascal profile (FSR 0.7, MVFG 3×, 60 cap, intro skipped) |
+| `Run-Pascal.cmd` | Starts the layer with the tuned Pascal profile (FSR 0.9 → 1728×976, MVFG 4×, far shadows, intro skipped) |
 
 ### By hand, if you prefer
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.6 - more pixels and more frames: 1728x976 at 81 shown
+
+Measured ladder on the 1080 Ti (4x MVFG, far shadow cascades skipped, night scene, ~3.4k draws):
+
+| Render scale | Internal | Base | Shown | Floor |
+|---|---|---|---|---|
+| 0.70 (old default) | 1344x752 | 23.1 | 69 | 68 |
+| 0.80 | 1536x864 | 21.5 | 86 | 79 |
+| 0.85 | 1632x912 | 20.6 | 83 | 79 |
+| **0.90 (new default)** | **1728x976** | **20.1** | **81** | **76** |
+| 1.00 | 1280x720 | 26.1 | 78 | 76 |
+
+**1.00 is a trap.** It does not mean native: the layer lands on FSR Quality (1280x720), so it is *softer* than 0.9 and only looks faster because it renders fewer pixels. 0.9 is the sharpest setting that holds a floor of 76.
+
+### Changed
+- `Run-Pascal.cmd`: render scale 0.7 → **0.9**, MVFG 3x → **4x**, and **`LARP_SKIP_SHADOW_MESH=far`** (distant shadow cascades drop their mesh draws; measured free).
+- Net against the old default: **+65% pixels and 69 → 81 shown**.
+
 ## 0.6.5 - the installer offers the precompile
 
 First launch compiles ~26k shaders and their pipelines. `Install.cmd` now asks whether to do that during setup, so the first launch is instant for anyone who says yes.
