@@ -43,7 +43,7 @@ Conditions: tuned `settings.ini`, full textures, shadows on, effects high, rende
 
 ## Quick start
 
-This fork does not publish a prebuilt ZIP yet: build it with `scripts/build-release.ps1` (see [Build from source](#build-from-source)) or use an upstream VODKA release and replace its `vodka.exe` with your build. Compare the SHA-256 of any archive you download with its `SHA256SUMS.txt` using `Get-FileHash -Algorithm SHA256`, then extract it to a writable folder outside your game directory.
+Download `vodka-win64.zip` and `SHA256SUMS.txt` from the latest [release](https://github.com/CheatoOfficial/pascalvodka/releases). Compare the listed hash with the output of `Get-FileHash -Algorithm SHA256 .\vodka-win64.zip`, then extract the ZIP to a writable folder outside your game directory. To build it yourself, see [Build from source](#build-from-source).
 
 ### GUI launcher
 
@@ -65,6 +65,17 @@ $env:LARP_FRAME_RATE = '60'
 ```
 
 Run `.\vodka.exe config` to see the active data and cache paths. On Windows they default to `%LOCALAPPDATA%\larp\data` and `%LOCALAPPDATA%\larp\cache`. Set `LARP_DATA_DIR` and `LARP_CACHE_DIR` to use other locations outside the source checkout.
+
+### GTX 10 settings
+
+On a Pascal card, set `LARP_AGILITY=0` (Windows' own D3D12 runtime; the Agility SDK crashes GTX 10 at world entry) and pick the layer's own frame generator:
+
+```ini
+frame_generator = mvfg
+frame_generation = 3x
+```
+
+`LARP_FRAME_RATE` pins the rendered rate (for example `20`) so the generated frames land evenly; `LARP_FG_TURN_RESET=8` shows the real frame when the camera turns more than 8 degrees between two real frames. The pack's ambient light stand-in is tuned live in `ambient-live.txt`; `GTX10_OMBRES=far` skips distant cascade shadow draws.
 
 ### Native DLSS Frame Generation on RTX 20/30/40/50 (Built-in MFG-Unlocker)
 
