@@ -253,7 +253,7 @@ $stage = Join-Path $dist ('.release-' + [guid]::NewGuid().ToString('N') + '.part
 $payload = Join-Path $stage $package
 $backup = Join-Path $stage 'previous'
 
-$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CREDITS.md', 'CHANGELOG.md', 'Run-Pascal.cmd', 'Install.cmd', 'd3d12.dll')
+$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CREDITS.md', 'CHANGELOG.md', 'Run-Pascal.cmd', 'Install.cmd', 'd3d12.dll', 'ambient-live.txt', 'ambient-live-defaut.txt')
 $copies = [ordered]@{
     'LICENSE' = 'LICENSE'
     'README.md' = 'README.md'
@@ -264,6 +264,8 @@ $copies = [ordered]@{
     'scripts/import-game.ps1' = 'scripts\import-game.ps1'
     'Run-Pascal.cmd' = 'Run-Pascal.cmd'
     'Install.cmd' = 'Install.cmd'
+    'ambient-live.txt' = 'ambient-live.txt'
+    'ambient-live-defaut.txt' = 'ambient-live-defaut.txt'
     'scripts/install.ps1' = 'scripts\install.ps1'
     'licenses/D3D12MA-LICENSE.txt' = 'crates\larp-gpu\d3d12ma\LICENSE.txt'
     'licenses/D3D12MA-NOTICES.txt' = 'crates\larp-gpu\d3d12ma\NOTICES.txt'
@@ -275,6 +277,11 @@ $copies = [ordered]@{
 # The patch's own folder sits beside the exe too: its skip lists, corner list
 # and the converter it runs. Its dump\ is a cache and its *.log are noise.
 $meshemuSrc = Join-Path $repo 'third-party\meshemu\meshemu'
+# The proxy looks for `tools\meshemu-conv.exe` next to itself; ship that copy
+# as well as `meshemu\tools\` so either layout works.
+foreach ($tool in @('meshemu-conv.exe', 'dxcompiler.dll', 'meshemu-conv-licenses.txt')) {
+    $copies['tools/' + $tool] = 'third-party\meshemu\meshemu\tools\' + $tool
+}
 if (Test-Path -LiteralPath $meshemuSrc) {
     foreach ($file in Get-ChildItem -LiteralPath $meshemuSrc -Recurse -File) {
         if ($file.Name -in @('convert.log', 'meshemu.log')) { continue }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.7 - Dark interiors and the mesh converter, both fixed
+
+Three of the four reports on the tracker are the same two packaging mistakes.
+
+### Fixed
+- **Dark interiors (and a crash).** The launcher shipped without the indirect-light stand-in's settings: no `ambient-live.txt`, no `LARP_AMBIENT`, `LARP_AMBIENT_ASIDE` or `LARP_AMBIENT_LIVE`, and `LARP_AMBIENT_SPECULAR=0`. The layer's own defaults leave the stand-in's resolve never running (`stand-in: ... ran=0` in the report), so interiors were lit only by windows, and a CPU-read water target with no host copy aborted the process (`copyback: ... (WaterTarget): no host copy of the texture; stopping`). The package now ships `ambient-live.txt` (the tuned one: `ambient=6 neutral=2 raymiss=1 specular=0.4 calm=0.9`) and `ambient-live-defaut.txt`, and `Run-Pascal.cmd` sets `LARP_AMBIENT=0.8`, `LARP_AMBIENT_ASIDE=1`, `LARP_AMBIENT_LIVE` and `LARP_AMBIENT_SPECULAR=0.4`.
+- **"Mesh shader broken" (proxy loaded, world empty).** The proxy looks for `tools\meshemu-conv.exe` next to itself. The package only had `meshemu\tools\`, so on some extracts the proxy logged `no tools\meshemu-conv.exe ... automatic conversion disabled` and skipped every `DispatchMesh`. The converter, `dxcompiler.dll` and its licences now ship in **both** `tools\` and `meshemu\tools\`.
+- `scripts/check-install.ps1` checks the converter in either place and checks `ambient-live.txt`, so both failures are caught before launch.
+
 ## 0.6.6 - more pixels and more frames: 1728x976 at 81 shown
 
 Measured ladder on the 1080 Ti (4x MVFG, far shadow cascades skipped, night scene, ~3.4k draws):

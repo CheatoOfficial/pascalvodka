@@ -1,0 +1,13 @@
+ambient=6
+neutral=2
+chroma=1
+raymiss=1
+specular=0.4
+replaced=0
+self=0.8
+hue=1.6
+calm=0.9
+knee=0
+evsoft=1
+most=12
+night=0.05

@@ -27,17 +27,23 @@ if (Test-Path $proxy) {
     Fail 'd3d12.dll beside vodka.exe (mesh-shader proxy)' 're-extract the release ZIP; without it the world renders almost empty'
 }
 
-# 3. the patch's own folder, also beside the exe
-$conv = Join-Path $root 'meshemu\tools\meshemu-conv.exe'
-if (Test-Path $conv) { Pass 'meshemu\ (skip lists and converter)' }
-else { Fail 'meshemu\tools\meshemu-conv.exe' 're-extract the release ZIP; the proxy needs its converter and skip lists' }
+# 3. the patch's own folder, also beside the exe; the proxy looks for tools\
+#    next to itself, so either layout is accepted
+$conv = @((Join-Path $root 'tools\meshemu-conv.exe'), (Join-Path $root 'meshemu\tools\meshemu-conv.exe')) |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($conv) { Pass ('converter: ' + $conv.Replace($root + '\', '')) }
+else { Fail 'meshemu-conv.exe (tools\ or meshemu\tools\)' 're-extract the release ZIP; without its converter the proxy skips every mesh draw' }
 
-# 4. FSR
+# 4. the indirect-light stand-in: without it interiors are dark
+if (Test-Path (Join-Path $root 'ambient-live.txt')) { Pass 'ambient-live.txt (indirect light)' }
+else { Fail 'ambient-live.txt' 're-extract the release ZIP, or copy ambient-live-defaut.txt to ambient-live.txt' }
+
+# 5. FSR
 $fsr = Join-Path $root 'fsr\amd_fidelityfx_loader_dx12.dll'
 if (Test-Path $fsr) { Pass 'fsr\ (FidelityFX loader)' }
 else { Fail 'fsr\amd_fidelityfx_loader_dx12.dll' '.\scripts\get-runtimes.ps1 -Components FSR' }
 
-# 5. the Agility SDK must NOT be there on Pascal unless AGILITY=0
+# 6. the Agility SDK must NOT be there on Pascal unless AGILITY=0
 $agility = Join-Path $root 'D3D12\D3D12Core.dll'
 if (Test-Path $agility) {
     if ($env:LARP_AGILITY -eq '0') { Pass 'D3D12\ present and LARP_AGILITY=0' }
@@ -46,7 +52,7 @@ if (Test-Path $agility) {
     Pass 'no D3D12\ folder (Windows own runtime is used - correct for GTX 10)'
 }
 
-# 6. the game
+# 7. the game
 if (-not $GameExe) { $GameExe = $env:PASCALVODKA_GAME }
 if (-not $GameExe) {
     $remember = Join-Path $root 'game-path.txt'
@@ -59,7 +65,7 @@ if ($GameExe) {
     Info 'game path not given - pass it as the first argument to check it too'
 }
 
-# 7. how to launch
+# 8. how to launch
 Write-Host ""
 if ($bad -eq 0) {
     Write-Host "All checks passed. Start it with:" -ForegroundColor White

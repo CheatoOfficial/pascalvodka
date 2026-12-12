@@ -76,6 +76,13 @@ set "LARP_DISPLAY_MODE=windowed"
 set "LARP_PROMPTS=xbox"
 set "LARP_FIRST_PERSON=0"
 
+rem --- light -------------------------------------------------------
+rem  The indirect-light stand-in. Without these three the resolve never runs
+rem  and interiors go dark (and a CPU-read water target can abort the layer).
+set "LARP_AMBIENT=0.8"
+set "LARP_AMBIENT_ASIDE=1"
+if exist "%~dp0ambient-live.txt" set "LARP_AMBIENT_LIVE=%~dp0ambient-live.txt"
+
 rem --- intro -------------------------------------------------------
 rem  Straight to the menu: the intro movie is skipped, story cutscenes
 rem  are not. Set to 0 to watch the intro. LARP_SKIP_BINK=1 would skip
