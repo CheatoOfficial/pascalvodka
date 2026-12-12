@@ -13,7 +13,7 @@ All documentation in this repository is **English only**.
 - **VODKA** — the base fork, by skuza and contributors: [skuza-oss/vodka](https://github.com/skuza-oss/vodka)
 - **pascal-gtx10** — the GTX 10 pack this fork ports, by cicicitroen and contributors: [cicicitroen/pascal-gtx10](https://github.com/cicicitroen/pascal-gtx10)
 - **larp** — the Xbox Series compatibility layer both are built on: [larpcity/larp](https://github.com/larpcity/larp)
-- **Current base** — VODKA **v0.6.3** (PascalVODKA 0.7.4). See [CHANGELOG.md](CHANGELOG.md) for what was taken and what was kept.
+- **Current base** — VODKA **v0.6.3** (PascalVODKA 0.7.5). See [CHANGELOG.md](CHANGELOG.md) for what was taken and what was kept.
 - **Tracking upstream** — remotes, branches, merge steps and conflict hotspots: [UPSTREAM.md](UPSTREAM.md)
 
 ## What this fork adds

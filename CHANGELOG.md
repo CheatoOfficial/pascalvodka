@@ -1,3 +1,21 @@
+## 0.7.5 - 40 larp fixes from Dec 8-12
+
+### From larp
+The fork imports larp by squash, so larp commits landing between VODKA releases were not reaching it. These 40 apply cleanly to 0.7.4 and are taken as-is (`git am`, oldest first). Wine/Linux/Proton-only fixes are left out.
+- Shader translator: negative `TMin` clamped before the ordering check and `TraceRayInline` (#3586); VALU scalar destinations of 128 and up refused instead of panicking (#4293); ballot extracts in conditional regions and `WAVE_READ_AT` lane mod 64 (#5604); wave32 implicit dst VGPR reads and DPP `row_mask` (#2096); gfx10 `_g16` image address count and `ds_wrap_rtn_b32` operands (#3641); idle LDS reads in the static sphere emitter (#5329).
+- GPU: write-combined allocations tracked only after commit succeeds; GPU-owned constants skipped in diagnostic notes; a rectangle's fourth vertex rounded to f16 ties-to-even (#5323); copy-back subresource and footprint sentinels validated (#5681); table constant fill region checks batched at list close (#5409, perf).
+- Loader: checked arithmetic for DIR64 relocation RVAs; `end_other_threads` without heap allocations or loader locks (#5543); title DLL import names kept inside the title folder (#4359); import stub cache flush failure reported (#5676); Agility PE export walk bounded (#5584) and real file version read (#3335).
+- DirectStorage: decoded results not stored once the drive is full (#5356); `record_len` summed in u64 (#3517); wait-sample memory bounded (#3056, perf).
+- HLE and environment: null and bounds guards in xgameui (#3307), xstore (#5480), xg (#3702), analytics (#5635), registry (#5712) and net lookups (#5128); quoted relaunch arguments (#5632); manifest TitleId and SizeMB parsing (#4222, #3327); padded `LARP_LOG`, numeric and opt-in env values trimmed (#5312, #1274, #5876); lightbar colour only as six hex digits (#5355); haptics ring copied in runs (#2436, perf).
+- Skipped: `9d77f0d4` and `7b6c3f9f` repeat fixes already taken; `b2e1a43e` conflicts with the DIR64 relocation fix taken just before it.
+- Test helpers the ported tests need (`recording`, `GPU_TEST_LOCK`, `read_u16`) are taken from larp so those tests check real output.
+- 299 more Windows-relevant larp commits conflict with the fork and need hand-porting.
+
+### Verified on a GTX 1080 Ti
+- Workspace tests pass except `larp-ultrawide` `output_dump`, which writes to `/tmp` and fails on Windows before and after this change.
+- World entry after a full pipeline rebuild (~54,000), no device removal, `with_miss_form=5`, 0 draws dropped per frame.
+- 18.9-20.0 fps base at ~3,100-3,600 draws, in line with 0.7.4 (18-20 at ~4,000).
+
 ## 0.7.4 - 4096 px render-size clamp
 
 ### From larp
