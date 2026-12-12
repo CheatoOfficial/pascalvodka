@@ -359,7 +359,8 @@ impl Pending {
         // mid-gameplay draw-thread stalls.
         let retain = keep_graphics_pipelines() || (keep_world_load() && !holding_input() && !WORLD_LOADED.load(Ordering::Relaxed));
         let keep_preload = self.should_preload_keep();
-        let warming = !retain && !self.computes() && !keep_preload && self.asked.load(Ordering::Relaxed) == u64::MAX;
+        let is_compute = self.computes();
+        let warming = !retain && !is_compute && !keep_preload && self.asked.load(Ordering::Relaxed) == u64::MAX;
         let expected = if warming { super::manifest::expected(&self.key) } else { None };
         let decision = super::manifest::warm_decision(
             super::manifest::mode(),
@@ -380,7 +381,8 @@ impl Pending {
                     }
                     _ => true,
                 };
-                if made.is_some() || passed {
+                // Only graphics and mesh pipelines can ever use a manifest entry.
+                if !is_compute && (made.is_some() || passed) {
                     super::manifest::note(&self.key, name, super::samplers::take_run_own());
                 } else if !checked {
                     super::manifest::forget(&self.key);
@@ -409,7 +411,7 @@ impl Pending {
             notify_done();
             return;
         };
-        let compute = made.is_some() && self.computes();
+        let compute = made.is_some() && is_compute;
         let keep = made.is_none() || compute || retain || keep_preload || {
             let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
             let asked = self.asked.load(Ordering::Relaxed) != u64::MAX;
