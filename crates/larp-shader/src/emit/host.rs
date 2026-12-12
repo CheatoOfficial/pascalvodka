@@ -12,6 +12,11 @@ use super::HostShader;
 use super::container::SigElement;
 use crate::dxbc::{Container, FourCC};
 
+/// Serialises GPU/WARP shader tests across modules (concurrent WARP devices
+/// can crash the test process).
+#[cfg(test)]
+pub(crate) static GPU_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// A host device for the checks. One is shared by every thread of a batch
 /// (`larp` `translate`): `ID3D12Device` is `Send` and `Sync` in the
 /// `windows` crate and D3D12 devices are free-threaded, pipeline and root
