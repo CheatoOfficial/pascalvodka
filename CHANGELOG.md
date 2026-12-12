@@ -1,3 +1,11 @@
+## 0.7.4 - 4096 px render-size clamp
+
+### From larp
+- `b6326a02` (#6127, issue #6093): the render size is kept within the 256 tiles the title's tiled lighting lists. The title packs a 16 px tile as `y<<8|x` without masking `x`, so past 4096 px wide the right side of the frame wrapped to the left edge and stayed unlit. Applies to DLSS, FSR and native scaling. Hand-ported: the upstream patch does not apply to this fork's `dlss.rs`.
+- Only outputs wider than 4096 px at their render scale are affected (5120x1440, 7680-wide). 3440x1440 and below are unchanged.
+
+### Verified
+- `cargo test -p larp-gpu --lib dlss`: 16 passed, including the new tile-limit and asked-for-size tests.
 ## 0.7.3 - Rebased on VODKA v0.6.3
 
 ### From upstream v0.6.3
