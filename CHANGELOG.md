@@ -1,3 +1,21 @@
+## 0.7.3 - Rebased on VODKA v0.6.3
+
+### From upstream v0.6.3
+- Responsive startup input: keyboard, pad and mouse work while startup workers drain, instead of waiting for the whole queue.
+- Aligned DLSS reflection tiles.
+
+### From larp
+- `35746f06` (#4871): negative `TMin` clamped to +0 in the seven hand-written ray-query replacements in `shaders/replace/`, which bypass the translator's own clamp. Applied with fuzz to the fork's copies; all seven compile with dxc. It only matters on ray-tracing tier 1.1 cards: under `LARP_RT_MISS=1` these replacements are not used.
+
+### Kept from the Pascal fork
+- The launcher stays English-only: upstream's `controls.ts`, version and localization-test changes are not taken.
+- Pipeline retention in `make.rs` now checks `startup_active()`, the flag upstream split out of `holding_input`, so retention behaves as before.
+- The 0.7.1 local-light miss forms.
+
+### Verified on a GTX 1080 Ti
+- World entry with no device removal and no new errors.
+- `with_miss_form=5`.
+- 17.3 fps base at ~4,050 draws vs 16.9 for 0.7.2 at the same draw count (4x MVFG → ~70-82 shown). Draws waiting for a host pipeline: 3.3 per frame on average, 3.4 for 0.7.2.
 ## 0.7.2 - Rebased on VODKA v0.6.2
 
 ### From upstream v0.6.2
