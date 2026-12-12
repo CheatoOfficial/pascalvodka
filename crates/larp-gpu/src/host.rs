@@ -1854,6 +1854,26 @@ fn create() -> windows::core::Result<Host> {
             );
         }
         tracing::info!("host device: D3D12 device made");
+    // A device below ray-tracing tier 1.1 cannot run the substituted sites' RayQuery, and
+    // a refused replacement drops the pass that writes the lighting. Tell the translator:
+    // the sites then miss, as `LARP_RT_MISS=1` makes them, instead of being dropped.
+    {
+        let mut options = D3D12_FEATURE_DATA_D3D12_OPTIONS5::default();
+        // SAFETY: a plain query into a struct of its size.
+        let asked = unsafe {
+            device.CheckFeatureSupport(
+                D3D12_FEATURE_D3D12_OPTIONS5,
+                (&raw mut options).cast(),
+                size_of_val(&options) as u32,
+            )
+        };
+        let tier = if asked.is_ok() { options.RaytracingTier.0 } else { 0 };
+        larp_shader::emit::sites::set_host_no_rt(tier < D3D12_RAYTRACING_TIER_1_1.0);
+        tracing::info!(
+            tier = format_args!("{}.{}", tier / 10, tier % 10),
+            "host device: ray-tracing tier (below 1.1: the substituted sites miss)"
+        );
+    }
         // Before anything else has a static sampler (larpcity/larp #1858 + #3431).
         crate::pipeline::samplers::prime(&device);
         Ok(Host {

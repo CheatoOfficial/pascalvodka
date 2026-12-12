@@ -83,6 +83,13 @@ set "LARP_AMBIENT=0.8"
 set "LARP_AMBIENT_ASIDE=1"
 if exist "%~dp0ambient-live.txt" set "LARP_AMBIENT_LIVE=%~dp0ambient-live.txt"
 
+rem --- no ray-tracing hardware ---------------------------------------
+rem  On a card below ray-tracing tier 1.1 the layer makes every substituted
+rem  ray-tracing site miss by itself, so the lighting passes still run. These
+rem  three indirect-light programs walk structures nothing builds: skipping
+rem  them avoids the white grain they leave indoors.
+set "LARP_SKIP_PIPELINES=f22a76fcb967ee59,b58eb3ca6ee46427,f607780aa8e502d0"
+
 rem --- intro -------------------------------------------------------
 rem  Straight to the menu: the intro movie is skipped, story cutscenes
 rem  are not. Set to 0 to watch the intro. LARP_SKIP_BINK=1 would skip

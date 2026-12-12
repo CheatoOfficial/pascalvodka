@@ -80,6 +80,25 @@ pub fn counted() -> bool {
 pub fn missed() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("LARP_RT_MISS").is_some_and(|v| v == "1"))
+        || HOST_NO_RT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether the host's device reports a ray-tracing tier below 1.1: the GPU side sets this
+/// once the device is made. The substituted sites then miss, as `LARP_RT_MISS=1` makes
+/// them, instead of being refused by the host (which drops the passes that write them).
+static HOST_NO_RT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// [`HOST_NO_RT`]: called by the GPU side after the device is made.
+pub fn set_host_no_rt(on: bool) {
+    HOST_NO_RT.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// `LARP_SOFT_RT=1` (off by default): no site is substituted, so every program keeps its
+/// BVH walk and the node test runs in software ([`super::intersect`]). Real lighting on a
+/// card without ray tracing, at the shader cores' cost. One of [`crate::SWITCHES`].
+fn soft_rt() -> bool {
+    static SOFT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SOFT.get_or_init(|| std::env::var_os("LARP_SOFT_RT").is_some_and(|v| v != "0"))
 }
 
 /// D3D12 ray flags.
@@ -743,6 +762,10 @@ impl Plan {
 /// without substitution, whose resources `native` describes): `None` when the program is not
 /// listed; otherwise the plan, or the name of the first check that failed.
 pub(crate) fn plan(hash: u64, native: &crate::NativeProgram, p: &Program) -> Option<Result<Plan, String>> {
+    // `LARP_SOFT_RT=1`: not listed, so the program is translated with its walk intact.
+    if soft_rt() {
+        return None;
+    }
     let entry = TABLE.iter().find(|e| e.hash == hash)?;
     Some(check_all(entry, native, p))
 }
