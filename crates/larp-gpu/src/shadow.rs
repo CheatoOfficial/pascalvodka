@@ -269,10 +269,18 @@ pub(crate) static MERGE_SETTLES: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 
 /// in all ([`CARD_MOST`]; it was 16 and 512): the shader writes of the
 /// smaller buffers are then found by the card's hashes too, and with that
 /// the first room's walls were drawn in every run.
-const CARD_LEAST: u64 = 1 << 20;
+const CARD_LEAST: std::sync::LazyLock<u64> =
+    std::sync::LazyLock::new(|| env_size("LARP_CARD_LEAST_KB", 10).unwrap_or(1 << 20));
 /// The most bytes of copies in the card's memory (their "before" twins not
-/// counted: a copy shaders write takes its size twice).
-const CARD_MOST: u64 = 1024 << 20;
+/// counted: a copy shaders write takes its size twice). `LARP_CARD_MOST_MB`
+/// sets it (port-gellhorn); 1024 MiB by default.
+const CARD_MOST: std::sync::LazyLock<u64> =
+    std::sync::LazyLock::new(|| env_size("LARP_CARD_MOST_MB", 20).unwrap_or(1024 << 20));
+
+/// A size from the variable `name`, in units of `1 << shift` bytes.
+fn env_size(name: &str, shift: u32) -> Option<u64> {
+    std::env::var(name).ok()?.trim().parse::<u64>().ok().map(|n| n << shift)
+}
 
 /// Bytes alive of copies' card sides, and of their "before" twins.
 static CARD_BYTES: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
@@ -321,7 +329,7 @@ pub(crate) fn card_hash_bytes(size: u64) -> u64 {
 /// and below 1 GiB (the compare counts in 32 bits), and the
 /// host has what it takes (`Host::card_ready`).
 fn card_for(size: u64, spilled: &mut bool) -> Option<ID3D12Resource> {
-    let (least, most) = (CARD_LEAST, CARD_MOST);
+    let (least, most) = (*CARD_LEAST, *CARD_MOST);
     if size < least || size >= 1 << 30 {
         return None;
     }
@@ -438,7 +446,7 @@ fn window_mapped_for(size: u64, spilled: &mut bool) -> Option<(ID3D12Resource, *
             MAPPED[0].fetch_sub(size, Ordering::Relaxed);
         }
         MAPPED[2].fetch_add(1, Ordering::Relaxed);
-        *spilled = size >= CARD_LEAST && crate::cardmem::placeline::enabled() && host.card_mapped_supported();
+        *spilled = size >= *CARD_LEAST && crate::cardmem::placeline::enabled() && host.card_mapped_supported();
         return None;
     }
     let made = host.card_mapped_buffer_as(crate::hostmem::Pool::Copies, size, true);
@@ -1937,7 +1945,7 @@ impl Drop for Shadow {
                 TAKEN_LIVE[0].fetch_sub(1, Ordering::Relaxed);
                 TAKEN_LIVE[1].fetch_sub(self.len.next_multiple_of(1 << 16), Ordering::Relaxed);
             }
-        } else if self.card.is_none() && !window && !self.mapped && self.len.next_multiple_of(1 << 16) < CARD_LEAST {
+        } else if self.card.is_none() && !window && !self.mapped && self.len.next_multiple_of(1 << 16) < *CARD_LEAST {
             SMALL[0].fetch_sub(1, Ordering::Relaxed);
         }
         if let Some(card) = &mut self.card {
@@ -5110,7 +5118,7 @@ fn windows_in_heaps() -> (u64, u64) {
 
 /// Small copies asked for this frame, by placement ([`SMALL`]).
 fn note_small(shadow: &Shadow) {
-    if !shadow.owned && !shadow.mapped && shadow.len.next_multiple_of(1 << 16) < CARD_LEAST {
+    if !shadow.owned && !shadow.mapped && shadow.len.next_multiple_of(1 << 16) < *CARD_LEAST {
         // Read first: most asks find it noted (a store each time made
         // every binding thread write the copy's line).
         let frame = crate::frame::current();
@@ -5444,7 +5452,7 @@ fn mirrored(start: u64, len: u64, card_only: bool) -> Option<Shadow> {
     }
     let mut shadow = Shadow::new(buffer, data, gpu, start, len);
     // A small one in the PC's memory alone: counted alive until its drop.
-    if card.is_none() && size < CARD_LEAST {
+    if card.is_none() && size < *CARD_LEAST {
         SMALL[0].fetch_add(1, Ordering::Relaxed);
     }
     shadow.card = card;
@@ -5791,7 +5799,7 @@ pub(crate) fn place_move(copy: &Arc<Shadow>, bytes: u64, frame: u64) -> bool {
         }
         window_mirror(start, len, true)
     } else {
-        if CARD_BYTES[0].load(Ordering::Relaxed) + bytes > CARD_MOST {
+        if CARD_BYTES[0].load(Ordering::Relaxed) + bytes > *CARD_MOST {
             return false;
         }
         mirrored(start, len, true)
