@@ -1,3 +1,15 @@
+## 0.7.1 - Local lights at night on cards without ray tracing
+
+### Fixed
+- **Black cars, windows and sky edges at night on GTX 10.** Under `LARP_RT_MISS=1` (ray-tracing tier below 1.1) the five `CS_TraceShadowRays_*` replacements bind ray-tracing structures, so the loader passed over them. They have no translation to fall back to, so their dispatches were dropped, the shadow-mask atlas the tiled lighting reads was never written, and every local light's blocks read as shadowed. 0.6.9 and 0.7.0 both logged the five `passed over` warnings.
+- Each of the five now has a miss form, `<hash>.compute.miss.dxil`, compiled with `-D LARP_RT_MISS=1`: every shadow ray misses, no ray query is compiled in, and no structure is bound. The layer takes it under `LARP_RT_MISS=1` and refuses one that still binds a structure.
+- `apps/larp/build.rs` builds a miss form for any replacement that names `LARP_RT_MISS` (directly or in a local include); `scripts/build-release.ps1` packages them with the same staleness check as the `.dxil` files.
+
+### Verified on a GTX 1080 Ti
+- Log: `with_miss_form=5`, draws dropped **0** (was 5).
+- Base frame rate unchanged: 18.9-19.2 fps at ~3,500 draws (4x MVFG → ~76 shown), no stalls of 150 ms or more.
+- With `ambient-live.txt` back at its shipped values the day looks right again. The earlier higher values only covered the missing pass.
+
 ## 0.7.0 - Rebased on VODKA v0.6.1
 
 The Pascal fork now sits on upstream v0.6.1 instead of v0.5.5. This is a real rebase, not the false merge the parked `pascal/v060` branch was: that branch kept the 1.2.x-era `host.rs` (17k lines from v0.6.0's) while taking v0.6.0's new heaps and residency code, which is the most plausible cause of its device removal at world entry.
