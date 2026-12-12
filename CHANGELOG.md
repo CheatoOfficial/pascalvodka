@@ -1,3 +1,13 @@
+## 0.7.6 - Mesh proxy without render-thread freezes
+
+### From pascal-gtx10
+- `d3d12.dll` (meshemu) rebuilt from the pack's source at `00422be9`. A pipeline whose mesh conversion arrives during play is now built on a builder thread, not on the thread recording draws. The pack measured those builds at 60-875 ms each on a GTX 1080 (3.5 s turning the camera). Its draws are dropped until the build lands, as before the conversion arrived. `meshemu\sync-build.txt` restores the old behaviour. Source and hash are in `third-party/meshemu/README.md`.
+
+### Verified on a GTX 1080 Ti / 5950X
+- A/B with the same 800 conversion-cache keys held out (5,595 files) before each run, then the same camera turns: old proxy 37 late builds on the drawing thread, new proxy 42, all off it (slowest 234 ms there).
+- Frames over 150 ms: 3 with the old proxy, 2 with the new. Both runs have one ~1.1 s frame at world entry, present on every launch with either proxy. 17.5-19.7 fps base while turning in both, worst turning frame 91 ms.
+- On this CPU the late builds on the drawing thread were short, so the gain shows on slower machines; nothing regressed here.
+
 ## 0.7.5 - 40 larp fixes from Dec 8-12
 
 ### From larp
