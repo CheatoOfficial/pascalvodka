@@ -20,6 +20,7 @@ All documentation in this repository is **English only**.
 - **Mesh-shader emulation (meshemu)**: the pack's mesh-shader conversion, corner batches and skip lists, so a Pascal card can run the title's mesh pipelines through the compute path.
 - **Indirect-light stand-in**: a live-tunable ambient light pass (`ambient-live.txt`) that keeps interiors and overcast scenes lit when the card has no ray tracing. Offsets and smoothing are adjustable while the game runs.
 - **Clean ray misses and Pascal lowering**: `LARP_RT_MISS` translation, barycentric and 16-bit lowering, and the TEX LAYOUT hang skip for GTX 10 drivers.
+- **Lighting on cards without ray tracing**: a device below ray-tracing tier 1.1 makes every substituted ray-tracing site miss by itself, so the passes that write the lighting run instead of being refused (that refusal is what reads as black shadows and blinding emissives). `LARP_SOFT_RT=1` goes further: no site is substituted, each program keeps its BVH walk and the node test runs in software — real GI, reflections and ray-traced shadows, at shader-core cost.
 - **MVFG frame generation on any card**: the layer's own multi-frame generator (`frame_generator = mvfg`, up to 4x) beside FSR, plus `LARP_FG_TURN_RESET` (degrees) so a fast camera turn shows the real frame instead of a smeared generated one.
 - **Pascal stability fixes**: the phone-screen-by-day fix, the far-cascade shadow skip (`GTX10_OMBRES`), the `LARP_LEAVE_OUT` skip list merged into VODKA's, and the Windows system D3D12 runtime selector (`LARP_AGILITY=0`) for cards that crash with the Agility SDK at world entry.
 - **Diagnostics**: `LARP_HITCH_MS` logs every real frame gap over the given milliseconds with where the time went (preparing, GPU wait, copyback, pipelines).
@@ -118,6 +119,8 @@ frame_generation = 3x
 ```
 
 `LARP_FRAME_RATE` pins the rendered rate (for example `20`) so the generated frames land evenly; `LARP_FG_TURN_RESET=8` shows the real frame when the camera turns more than 8 degrees between two real frames. The pack's ambient light stand-in is tuned live in `ambient-live.txt`; `GTX10_OMBRES=far` skips distant cascade shadow draws. `LARP_AGILITY=0` is only for a folder that has an Agility SDK `D3D12\` in it.
+
+On a card without ray tracing (every GTX 10) the layer makes the substituted ray-tracing sites miss by itself, so their passes still run and the ambient stand-in covers what the misses leave. `LARP_SOFT_RT=1` instead keeps each program's BVH walk and traces it on the shader cores — the real lighting, at a large cost. Pair it with 1280x720 FSR performance, an empty `LARP_SHADER_REPLACE` folder and a cleared `cache\shaders`.
 
 ### Native DLSS Frame Generation on RTX 20/30/40/50 (Built-in MFG-Unlocker)
 
