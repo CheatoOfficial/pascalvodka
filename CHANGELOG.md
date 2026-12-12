@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.8 - Say the Windows requirement out loud
+
+A report showed the layer failing with:
+
+```
+ERROR larp_gpu::host: host device: no D3D12 device; command lists will not run
+error = the host device has no D3D12 enhanced barriers
+        (D3D12_OPTIONS12.EnhancedBarriersSupported), which the layer requires (0x887A0004)
+```
+
+with `D3D12 runtime: asking Windows for SDK version 602`. That is a Windows 10 / older-Windows-11 D3D12 runtime: it predates enhanced barriers, and `crates/larp-gpu/src/host.rs` requires them with no fallback. The `copyback ... (WaterTarget): no host copy of the texture; stopping` that follows is only the symptom of there being no device.
+
+### Changed
+- **Requirements now state Windows 11 24H2 or newer**, with the reason and the exact error, instead of "Windows 10 or 11".
+- `scripts/check-install.ps1` checks the Windows build (and reports the `D3D12Core` version) before launch, so this is a named failure rather than a cryptic device error mid-start.
+
 ## 0.6.7 - Dark interiors and the mesh converter, both fixed
 
 Three of the four reports on the tracker are the same two packaging mistakes.

@@ -38,7 +38,7 @@ Conditions: tuned `settings.ini`, full textures, shadows on, effects high, rende
 ## Requirements
 
 - **An NVIDIA GTX 10 (Pascal) card** is the target. Tested here on a **GTX 1080 Ti**; the pack reports a GTX 1080, GTX 1070 Ti and GTX 1070 working, with 6 GB of VRAM or more. RTX cards also work and keep VODKA's own DLSS/Streamline features. AMD and Intel cards are not supported: AMD cards often crash in the driver's shader compiler. On AMD, use [LarpCity's AMD build](https://github.com/larpcity/larp/releases).
-- Windows 10 or 11 x64 and an x86-64-v3 CPU with AVX2.
+- **Windows 11 24H2 or newer** x64 and an x86-64-v3 CPU with AVX2. The layer requires D3D12 enhanced barriers (`D3D12_OPTIONS12`) and `ID3D12Device10`; Windows 10 and older Windows 11 builds do not ship them, and the layer then makes no device at all (`no D3D12 device; command lists will not run ... 0x887A0004`). `scripts\check-install.ps1` checks the Windows build before you launch.
 - A Direct3D 12 GPU and driver with Shader Model 6.6, Resource Binding Tier 3 for direct descriptor indexing, and support for 32-lane waves. Hardware ray tracing requires DXR. The benchmark below used an RTX 3070 and the Series S preset. Other GPUs, drivers, and the Series X preset may behave differently. [Direct3D 12 descriptor indexing requirements](https://microsoft.github.io/DirectX-Specs/d3d/HLSL_SM_6_6_DynamicResources.html#device-capability).
 - Microsoft Direct3D 12 Agility SDK 1.620.2 beside the executable for the RTX feature set. On GTX 10 cards, `LARP_AGILITY=0` makes the layer use Windows' own `D3D12Core.dll` instead; the pack's Agility SDK crashes GTX 10 cards at world entry. The downloader also offers DLSS, FidelityFX, Streamline, and SDL3 for the features you use.
 

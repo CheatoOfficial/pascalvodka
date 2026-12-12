@@ -43,7 +43,20 @@ $fsr = Join-Path $root 'fsr\amd_fidelityfx_loader_dx12.dll'
 if (Test-Path $fsr) { Pass 'fsr\ (FidelityFX loader)' }
 else { Fail 'fsr\amd_fidelityfx_loader_dx12.dll' '.\scripts\get-runtimes.ps1 -Components FSR' }
 
-# 6. the Agility SDK must NOT be there on Pascal unless AGILITY=0
+# 6. the Windows D3D12 runtime: the layer needs enhanced barriers (D3D12_OPTIONS12),
+#    which only Windows 11 24H2 and newer ship. Older builds make no device at all.
+$core = Join-Path $env:SystemRoot 'System32\D3D12Core.dll'
+$osBuild = [Environment]::OSVersion.Version.Build
+if ($osBuild -lt 26100) {
+    Fail ("Windows 11 24H2 or newer (this is build " + $osBuild + ")") 'the layer needs D3D12 enhanced barriers (D3D12_OPTIONS12), which Windows 10 and older Windows 11 builds do not have; it cannot make a device there'
+} elseif (Test-Path $core) {
+    $ver = (Get-Item $core).VersionInfo.FileVersion
+    Pass ("Windows build " + $osBuild + ", D3D12Core " + $ver + " (enhanced barriers)")
+} else {
+    Pass ("Windows build " + $osBuild)
+}
+
+# 7. the Agility SDK must NOT be there on Pascal unless AGILITY=0
 $agility = Join-Path $root 'D3D12\D3D12Core.dll'
 if (Test-Path $agility) {
     if ($env:LARP_AGILITY -eq '0') { Pass 'D3D12\ present and LARP_AGILITY=0' }
@@ -52,7 +65,7 @@ if (Test-Path $agility) {
     Pass 'no D3D12\ folder (Windows own runtime is used - correct for GTX 10)'
 }
 
-# 7. the game
+# 8. the game
 if (-not $GameExe) { $GameExe = $env:PASCALVODKA_GAME }
 if (-not $GameExe) {
     $remember = Join-Path $root 'game-path.txt'
@@ -65,7 +78,7 @@ if ($GameExe) {
     Info 'game path not given - pass it as the first argument to check it too'
 }
 
-# 8. how to launch
+# 9. how to launch
 Write-Host ""
 if ($bad -eq 0) {
     Write-Host "All checks passed. Start it with:" -ForegroundColor White
