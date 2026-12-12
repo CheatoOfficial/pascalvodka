@@ -1,3 +1,21 @@
+## 0.7.2 - Rebased on VODKA v0.6.2
+
+### From upstream v0.6.2
+- Texture-streaming work for the zoom hitch (smoother aiming and scope zoom).
+- Series S DLAA, descriptor, draw and mip changes, lower memory while saving pipelines.
+- Input fixes and a DirectStorage inflate cache.
+
+### Kept from the Pascal fork
+- The launcher stays English-only: upstream's 13 locales and its launcher rework are not taken.
+- Pool-heap layout retirement and `prune_layouts`, with upstream's `LARP_ALIAS_LET_GO` view reset added to both paths.
+- Pipeline retention in `make.rs`, and the compact perf overlay gate next to upstream's VRAM and DXGI budget rows.
+- The 0.7.1 local-light miss forms.
+
+### Verified on a GTX 1080 Ti
+- World entry with no device removal and no new errors.
+- `with_miss_form=5`, all five local-light shadow passes take their miss form.
+- 17-19 fps base at ~3,500-3,700 draws (4x MVFG → ~77 shown), the same as 0.7.1. 1-3 draws per frame wait for a host pipeline, as in 0.7.1.
+
 ## 0.7.1 - Local lights at night on cards without ray tracing
 
 ### Fixed
