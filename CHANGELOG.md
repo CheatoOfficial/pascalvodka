@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.9 - Works on Windows 10 and older Windows 11: the Agility runtime ships
+
+0.6.8 only *said* that older Windows lacked the enhanced barriers the layer needs. This makes them work there.
+
+### Changed
+- **The package now carries Microsoft's Agility SDK 1.620.2 in `D3D12\`** (redistributable, from `Microsoft.Direct3D.D3D12` on nuget.org). With it beside `vodka.exe` the loader asks for SDK 620 instead of the system's, so `D3D12_OPTIONS12.EnhancedBarriersSupported` and `ID3D12Device10` are there on **Windows 10 1909 and newer**, not only on Windows 11 24H2+.
+- **Verified on a GTX 1080 Ti**: device made, world entered at ~4,000 draws, no device removal. The pascal-gtx10 pack's "the Agility SDK crashes GTX 10 at world entry" note predates 1.620.2 and does not reproduce.
+- `LARP_AGILITY=0` still opts back to Windows' own runtime, which is slightly faster where it works (Windows 11 24H2+).
+- `scripts/check-install.ps1` now reports which runtime will be used, and only fails when neither can provide enhanced barriers.
+- README requirements: **Windows 10 1909+**, with the runtime story written out.
+
 ## 0.6.8 - Say the Windows requirement out loud
 
 A report showed the layer failing with:

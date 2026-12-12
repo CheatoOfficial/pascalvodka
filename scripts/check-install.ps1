@@ -43,26 +43,23 @@ $fsr = Join-Path $root 'fsr\amd_fidelityfx_loader_dx12.dll'
 if (Test-Path $fsr) { Pass 'fsr\ (FidelityFX loader)' }
 else { Fail 'fsr\amd_fidelityfx_loader_dx12.dll' '.\scripts\get-runtimes.ps1 -Components FSR' }
 
-# 6. the Windows D3D12 runtime: the layer needs enhanced barriers (D3D12_OPTIONS12),
-#    which only Windows 11 24H2 and newer ship. Older builds make no device at all.
-$core = Join-Path $env:SystemRoot 'System32\D3D12Core.dll'
+# 6. the D3D12 runtime. The layer needs enhanced barriers (D3D12_OPTIONS12); the
+#    shipped Agility runtime provides them on Windows 10 1909+, the system runtime
+#    only on Windows 11 24H2+.
 $osBuild = [Environment]::OSVersion.Version.Build
-if ($osBuild -lt 26100) {
-    Fail ("Windows 11 24H2 or newer (this is build " + $osBuild + ")") 'the layer needs D3D12 enhanced barriers (D3D12_OPTIONS12), which Windows 10 and older Windows 11 builds do not have; it cannot make a device there'
-} elseif (Test-Path $core) {
-    $ver = (Get-Item $core).VersionInfo.FileVersion
-    Pass ("Windows build " + $osBuild + ", D3D12Core " + $ver + " (enhanced barriers)")
-} else {
-    Pass ("Windows build " + $osBuild)
-}
-
-# 7. the Agility SDK must NOT be there on Pascal unless AGILITY=0
 $agility = Join-Path $root 'D3D12\D3D12Core.dll'
-if (Test-Path $agility) {
-    if ($env:LARP_AGILITY -eq '0') { Pass 'D3D12\ present and LARP_AGILITY=0' }
-    else { Fail 'D3D12\D3D12Core.dll is present but LARP_AGILITY is not 0' 'set LARP_AGILITY=0, or delete the D3D12 folder (this package does not ship it)' }
+$system = Join-Path $env:SystemRoot 'System32\D3D12Core.dll'
+$agilityOff = ($env:LARP_AGILITY -eq '0')
+if ((Test-Path $agility) -and -not $agilityOff) {
+    $v = (Get-Item $agility).VersionInfo.FileVersion
+    Pass ("D3D12 runtime: Agility " + $v + " (Windows build " + $osBuild + ")")
+} elseif ($osBuild -ge 26100) {
+    $v = if (Test-Path $system) { (Get-Item $system).VersionInfo.FileVersion } else { '?' }
+    Pass ("D3D12 runtime: Windows' own, " + $v + " (build " + $osBuild + ")")
+} elseif (Test-Path $agility) {
+    Fail 'D3D12 runtime: LARP_AGILITY=0 on a Windows build without enhanced barriers' 'unset LARP_AGILITY so the shipped Agility runtime is used, or move to Windows 11 24H2+'
 } else {
-    Pass 'no D3D12\ folder (Windows own runtime is used - correct for GTX 10)'
+    Fail ("D3D12 runtime: Windows build " + $osBuild + " has no enhanced barriers") 're-extract the ZIP so D3D12\ ships, or move to Windows 11 24H2+'
 }
 
 # 8. the game

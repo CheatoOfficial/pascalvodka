@@ -273,6 +273,10 @@ $copies = [ordered]@{
     # The mesh proxy goes BESIDE the exe: larp-gpu loads it as
     # `<exe folder>\d3d12.dll` (meshemu.rs, `export`), not from a bin\ folder.
     'd3d12.dll' = 'third-party\meshemu\d3d12.dll'
+    # The Agility runtime: enhanced barriers on Windows 10 and older Win11.
+    'D3D12/D3D12Core.dll' = 'third-party\agility\D3D12Core.dll'
+    'D3D12/d3d12SDKLayers.dll' = 'third-party\agility\d3d12SDKLayers.dll'
+    'D3D12/README.md' = 'third-party\agility\README.md'
 }
 # The patch's own folder sits beside the exe too: its skip lists, corner list
 # and the converter it runs. Its dump\ is a cache and its *.log are noise.
