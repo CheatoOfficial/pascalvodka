@@ -544,6 +544,10 @@ pub(crate) struct Recording {
     /// Chunks handed over, and translated.
     handed: AtomicU64,
     translated: AtomicU64,
+    /// The frame the title began it in; its calls are
+    /// that frame's when a thread of ours reaches them later
+    /// (`LARP_SHADOW_FAR_EVERY`, `crate::draw::in_list_frame`).
+    frame: u64,
 }
 
 // Only allocated for LARP_THIN_TRACE_MS. Times span the recording's entire
@@ -660,6 +664,7 @@ impl Recording {
             abandoned: AtomicBool::new(false),
             handed: AtomicU64::new(0),
             translated: AtomicU64::new(0),
+            frame: crate::draw::frame_now(),
         }
     }
 
@@ -844,7 +849,7 @@ impl Recording {
             }
             // (A global table is read under [`reading`], at each draw.)
             let start = tracing.then(std::time::Instant::now);
-            let (_calls, closed) = translate(back, &chunk, &self.abandoned);
+            let (_calls, closed) = crate::draw::in_list_frame(self.frame, || translate(back, &chunk, &self.abandoned));
             if let Some(start) = start {
                 chunk_us = start.elapsed().as_micros() as u64;
             }

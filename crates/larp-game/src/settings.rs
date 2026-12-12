@@ -79,6 +79,10 @@ pub enum Target {
     CrowdDensity,
     /// Live road & parked vehicle traffic density multiplier (`larp_hle::population`).
     TrafficDensity,
+    /// The sun's two far shadow cascades redrawn one frame in N
+    /// (`larp_gpu::farshadows`): 0 off (as the environment says), 3 or 6
+    /// one frame in N, their constants frozen with the atlas between.
+    FarShadows,
     /// F9 performance overlay size relative to the monitor's text scale.
     PanelScale,
 }
@@ -107,6 +111,7 @@ impl Target {
             Target::DisplayMode => Some("borderless"),
             Target::Hdr => Some("off"),
             Target::DrawScale | Target::CrowdDensity | Target::TrafficDensity | Target::PanelScale => Some("100%"),
+            Target::FarShadows => Some("off"),
         }
     }
 
@@ -133,6 +138,7 @@ impl Target {
             | Target::Hdr
             | Target::CrowdDensity
             | Target::TrafficDensity
+            | Target::FarShadows
             | Target::PanelScale => false,
         }
     }
@@ -697,6 +703,16 @@ pub const SETTINGS: &[Setting] = &[
         env: Some("LARP_TRAFFIC_DENSITY"),
     },
     Setting {
+        key: "far_shadows",
+        page: Page::Picture,
+        label: "Far shadows, 1 frame in N",
+        about: "The sun's two far shadow cascades drawn 1 frame in N, held frozen between. Overrides LARP_SKIP_SHADOW_MESH. Default: off. Played: 1 in 3 and 1 in 6.",
+        target: Target::FarShadows,
+        choices: &[c("off", 0.0), c("1 in 3", 3.0), c("1 in 6", 6.0)],
+        when: When::Now,
+        env: Some("LARP_SHADOW_FAR_EVERY"),
+    },
+    Setting {
         key: "scaling_mode",
         page: Page::Picture,
         label: "Render scale (title's)",
@@ -984,6 +1000,22 @@ mod tests {
                 assert!(SETTINGS[n + 1..].iter().all(|o| o.env != Some(env)), "{env}");
             }
         }
+    }
+
+    /// The far shadows' line: one of the layer's own options on the Picture
+    /// page, off by default, its help whole in the menu's two rows and
+    /// saying its default.
+    #[test]
+    fn far_shadows_is_off_by_default_and_says_so() {
+        let far = SETTINGS.iter().find(|s| s.key == "far_shadows").unwrap();
+        assert_eq!(far.page, Page::Picture);
+        assert_eq!(far.target, Target::FarShadows);
+        assert!(!far.target.in_block());
+        assert_eq!(far.target.layer_default(), Some("off"));
+        assert_eq!(far.choices[0].text, "off");
+        assert!(far.about.contains("Default: off"));
+        assert!(lines(far.about, 74) <= 2, "{}", far.about);
+        assert!(far.label.chars().count() < 32);
     }
 
     #[test]

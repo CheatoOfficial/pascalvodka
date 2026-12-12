@@ -146,6 +146,10 @@ const RUNTIME_ONLY: &[&str] = &[
     "LARP_MMCSS_RELAY",
     "LARP_ALIAS_TILED",
     "LARP_LATEWARP_PATH",
+    // The far shadow cascades' rhythm and its freeze
+    // (`crate::farshadows`), read at run time only.
+    "LARP_SHADOW_FAR_EVERY",
+    "LARP_SHADOW_FAR_FREEZE",
 ];
 /// Nor do those with these prefixes.
 const RUNTIME_ONLY_PREFIXES: [&str; 3] = ["LARP_PRELOAD_", "LARP_LOG_", "LARP_FRAME_WARP"];
