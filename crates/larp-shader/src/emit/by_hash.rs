@@ -481,6 +481,15 @@ pub(super) fn rule(c: &Container) -> Option<Rule> {
 }
 
 fn rule_of(h: u64) -> Option<Rule> {
+    rule_for_host(h, super::host_nvidia())
+}
+
+fn rule_for_host(h: u64, nvidia: bool) -> Option<Rule> {
+    // CS_ShadowRenderTiledCascadesAlphaCB chooses a filter for the whole console wave.
+    // On NVIDIA keep both halves in that decision when targeting 32-lane waves.
+    if h == 0x922e_1d0e_e1e1_9a85 && nvidia {
+        return Some(Rule::LanePairs);
+    }
     WHOLE.iter().find(|e| e.0 == h).map(|e| e.1)
 }
 
@@ -736,12 +745,19 @@ mod tiled_shadow_tests {
             assert_eq!(super::rule_of(h), Some(super::Rule::LanePairs), "{h:016x}");
             assert!(stripped_gone_of(h), "missing guarded fallback: {h:016x}");
         }
-        // The six #432 routes, plus the translated fallback for plain Cascades.
+        // The six #432 routes, plus the translated fallback for plain Cascades. All but
+        // CascadesAlphaCB have no rule; it takes lane pairs on NVIDIA only.
         for h in [0xf133e35efed2a48a, 0x20b78ee12ecdb57d, 0xce79e9eba7ae0348,
-                  0xfa0bd10a35bfef3c, 0x922e1d0ee1e19a85, 0xbe6ce5d849d51127,
+                  0xfa0bd10a35bfef3c, 0xbe6ce5d849d51127,
                   0x191ecaed66eea3b1] {
             assert_eq!(super::rule_of(h), None, "{h:016x}");
             assert!(stripped_gone_of(h), "missing guarded form: {h:016x}");
         }
+        let alpha = 0x922e1d0ee1e19a85;
+        assert_eq!(
+            super::rule_of(alpha),
+            if crate::emit::host_nvidia() { Some(super::Rule::LanePairs) } else { None }
+        );
+        assert!(stripped_gone_of(alpha), "missing guarded form: {alpha:016x}");
     }
 }
