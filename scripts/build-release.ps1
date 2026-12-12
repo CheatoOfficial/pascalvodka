@@ -290,6 +290,19 @@ $shaderFiles = foreach ($source in $sources) {
         throw "Shader metadata '$path' differs from its source. Rebuild before packaging."
     }
     $output
+    # The miss form (<hash>.<stage>.miss.dxil, build.rs: sources naming LARP_RT_MISS), used on
+    # cards below ray-tracing tier 1.1.
+    if ($source.Extension -eq '.hlsl') {
+        $missPath = Join-Path $shaderOutput ([IO.Path]::ChangeExtension($source.Name, '.miss.dxil'))
+        if (Test-Path -LiteralPath $missPath -PathType Leaf) {
+            $miss = Get-Item -LiteralPath $missPath
+            if ($miss.Length -lt 32 -or $miss.LastWriteTimeUtc -lt $source.LastWriteTimeUtc -or
+                ($latestInclude -and $miss.LastWriteTimeUtc -lt $latestInclude.LastWriteTimeUtc)) {
+                throw "Shader output '$missPath' is incomplete or stale. Rebuild before packaging."
+            }
+            $miss
+        }
+    }
 }
 
 
