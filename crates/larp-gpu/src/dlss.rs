@@ -101,6 +101,20 @@ static NOT_USED: OnceLock<String> = OnceLock::new();
 /// Tile edge used by the title's spatial filters and sixteenth-size targets.
 const GRID: i32 = 16;
 
+/// The most tiles of [`GRID`] pixels a side of the render size has. The
+/// title's tiled lighting lists a tile as `y << 8 | x`, with nothing of `x`
+/// masked: tile 256 of a row is listed as tile 0 of another, so past pixel
+/// 4096 no tile is lit (larp #6093 / #6127).
+const MAX_TILES: i32 = 256;
+
+/// `scale`, or the largest one that keeps both sides of the render size
+/// within [`MAX_TILES`]: one scale for the two, so the picture keeps its
+/// shape.
+fn lit_scale(width: i32, height: i32, scale: f32) -> f32 {
+    let longest = width.max(height).max(1) as f32;
+    scale.min((MAX_TILES * GRID) as f32 / longest)
+}
+
 /// Whether `upscaler` can answer in this run.
 fn ready(upscaler: u32) -> bool {
     match upscaler {
@@ -368,7 +382,21 @@ pub fn render_size(width: i32, height: i32) -> (i32, i32) {
             );
         }
     }
+    let asked = scale;
+    scale = lit_scale(width, height, scale);
     let render = scaled_size(width, height, scale, upscaler_of(selected));
+    if scale < asked {
+        static HELD: AtomicBool = AtomicBool::new(false);
+        if !HELD.swap(true, Relaxed) {
+            tracing::info!(
+                asked, scale,
+                output = format_args!("{width}x{height}"),
+                render = format_args!("{}x{}", render.0, render.1),
+                "upscaler: the render size is held to 4096 pixels a side, the most the title's tiled lighting reaches \
+                 (said once)"
+            );
+        }
+    }
     if width > 0 {
         RENDER_RATIO.store((render.0 as f32 / width as f32).to_bits(), Relaxed);
     }
@@ -1985,9 +2013,43 @@ pub(crate) fn report(frames: f64) {
 #[cfg(test)]
 mod tests {
     use super::{
-        Console, DLSS, FSR, OWN, QUALITY, XESS, feature_request, scaled_size, native_allowed, perf_quality,
-        resolved_scale, sanitize_pre_exposure,
+        Console, DLSS, FSR, GRID, MAX_TILES, OWN, QUALITY, XESS, feature_request, lit_scale, scaled_size,
+        native_allowed, perf_quality, resolved_scale, sanitize_pre_exposure,
     };
+
+    fn rendered(width: i32, height: i32, scale: f32, backend: u32) -> (i32, i32) {
+        scaled_size(width, height, lit_scale(width, height, scale), backend)
+    }
+
+    #[test]
+    fn a_render_size_stays_within_the_tiles_the_lighting_lists() {
+        // larp #6093: native at 5120x1440 was dark right of x = 4096.
+        assert_eq!(rendered(5120, 1440, 1.0, FSR), (4096, 1152));
+        assert_eq!(rendered(5120, 1440, 1.0, DLSS), (4096, 1152));
+        assert_eq!(rendered(5120, 2880, 1.0, FSR), (4096, 2304));
+        for backend in [DLSS, FSR, XESS] {
+            for (width, height) in [(5120, 1440), (5120, 2160), (5120, 2880), (7680, 2160), (7680, 4320), (2160, 5120)] {
+                for scale in [1.0, 0.95, 0.9, 0.81, 0.8, 0.77, 0.58, 1.0 / 3.0] {
+                    let (w, h) = rendered(width, height, scale, backend);
+                    let tile = [(w - 1) / GRID, (h - 1) / GRID];
+                    assert!(tile.iter().all(|&t| t < MAX_TILES), "{width}x{height} at {scale}: {w}x{h}");
+                    let listed = tile[1] << 8 | tile[0];
+                    assert_eq!([listed & 0xff, listed >> 8], tile);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_render_size_the_lighting_reaches_is_the_one_asked_for() {
+        for (width, height) in [(1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160)] {
+            for scale in [1.0, 0.9, 0.77, 0.5] {
+                assert_eq!(lit_scale(width, height, scale), scale);
+            }
+        }
+        assert_eq!(rendered(3840, 2160, 1.0, DLSS), (3840, 2160));
+        assert_eq!(rendered(3440, 1440, 0.9, FSR), scaled_size(3440, 1440, 0.9, FSR));
+    }
 
     #[test]
     fn aligned_dlss_sizes_and_ngx_modes_do_not_depend_on_capacity() {
