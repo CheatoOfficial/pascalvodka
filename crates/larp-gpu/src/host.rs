@@ -2034,12 +2034,11 @@ pub fn gpu_check(index: u32) -> windows::core::Result<()> {
     Ok(())
 }
 
-// Bypass the process-wide host and its high-performance adapter preference.
-// Check the vendor before checked_device can run any vendor-specific setup.
+// The indirect clamp only uses legacy barriers on isolated buffers.
+// Select AMD explicitly and require only the device this test uses.
 #[cfg(all(test, windows))]
 pub(crate) fn amd_test_device() -> windows::core::Result<ID3D12Device> {
-    // SAFETY: DXGI owns the enumerated adapters. Each feature query writes
-    // the matching structure, for node zero on the selected device.
+    // SAFETY: DXGI supplies the adapter and descriptor. The device out pointer is valid.
     unsafe {
         let factory = CreateDXGIFactory2::<IDXGIFactory4>(DXGI_CREATE_FACTORY_FLAGS(0))?;
         for index in 0.. {
@@ -2064,36 +2063,10 @@ pub(crate) fn amd_test_device() -> windows::core::Result<ID3D12Device> {
                 desc.SharedSystemMemory >> 20,
                 desc.AdapterLuid
             );
-            let (device, integrated) =
-                checked_device(&adapter, desc.VendorId, HostUse::ShaderPreparation)?;
+            let mut device: Option<ID3D12Device> = None;
+            D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_12_0, &mut device)?;
+            let device = device.ok_or_else(windows::core::Error::empty)?;
             assert_eq!(device.GetAdapterLuid(), desc.AdapterLuid);
-            let mut arch = D3D12_FEATURE_DATA_ARCHITECTURE1::default();
-            let mut rt = D3D12_FEATURE_DATA_D3D12_OPTIONS5::default();
-            let mut mesh = D3D12_FEATURE_DATA_D3D12_OPTIONS7::default();
-            device.CheckFeatureSupport(
-                D3D12_FEATURE_ARCHITECTURE1,
-                (&raw mut arch).cast(),
-                size_of_val(&arch) as u32,
-            )?;
-            device.CheckFeatureSupport(
-                D3D12_FEATURE_D3D12_OPTIONS5,
-                (&raw mut rt).cast(),
-                size_of_val(&rt) as u32,
-            )?;
-            device.CheckFeatureSupport(
-                D3D12_FEATURE_D3D12_OPTIONS7,
-                (&raw mut mesh).cast(),
-                size_of_val(&mesh) as u32,
-            )?;
-            assert_eq!(integrated, arch.UMA.as_bool());
-            eprintln!(
-                "Passed FL 12.0, SM 6.6, enhanced barriers, Device10 and CommandList7 checks; \
-                 UMA={integrated}, cache-coherent UMA={}, DXR tier={}.{}, mesh shaders={}",
-                arch.CacheCoherentUMA.as_bool(),
-                rt.RaytracingTier.0 / 10,
-                rt.RaytracingTier.0 % 10,
-                mesh.MeshShaderTier != D3D12_MESH_SHADER_TIER_NOT_SUPPORTED
-            );
             return Ok(device);
         }
     }

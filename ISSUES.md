@@ -61,8 +61,14 @@ a gameplay pass.
 On the tested RX 580 (1002:67df, Windows driver 31.0.21925.1001), both the Windows and bundled
 Agility 1.620.2 paths reject the adapter at the enhanced-barrier check. Do not bypass it: the
 renderer records title texture layouts and queue dependencies with enhanced barriers. An
-isolated legacy render-target clear and copy readback passed on this card; the title still
-needs a legacy backend or a translation runtime that exposes the required feature.
+isolated legacy render-target clear and copy readback passed on this card. The existing indirect
+dispatch clamp test also passed all five cases on the RX 580 using a feature-level 12.0 device
+and its own legacy barriers. Run it with:
+
+    cargo test --locked -p larp-gpu --lib indirect::tests::amd_hardware_clamp_readback -- --exact --ignored --nocapture
+
+The test dispatches the clamp and reads back its output. The title still needs a legacy backend
+or a translation runtime that exposes the required feature.
 
 RDNA testing is separate. Keep the stock shader policy for the first run, then compare a
 single candidate path on the same driver and scene. Do not use NoMesh's GTX-only
