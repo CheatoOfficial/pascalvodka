@@ -88,6 +88,12 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Check one graphics adapter against the renderer requirements without launching the title.
+    GpuCheck {
+        /// Zero-based DXGI adapter index (display order, not Windows GPU preference order).
+        #[arg(long)]
+        adapter: u32,
+    },
     /// Summarise one PE image: headers, sections, imports, TLS, build id.
     Inspect {
         file: PathBuf,
@@ -243,6 +249,7 @@ fn main() -> Result<()> {
     larp_tracy::wait_for_profiler();
     let cli = Cli::parse();
     match cli.command {
+        Command::GpuCheck { adapter } => Ok(larp_gpu::gpu_check(adapter)?),
         Command::Inspect {
             file,
             imports,

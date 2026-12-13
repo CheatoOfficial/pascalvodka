@@ -1979,6 +1979,10 @@ fn checked_device(
             crate::nvprofile::apply();
         });
     }
+    probe_device(adapter)
+}
+
+fn probe_device(adapter: &IDXGIAdapter1) -> windows::core::Result<(ID3D12Device, bool)> {
     // SAFETY: a hardware adapter and feature buffers of the indicated sizes.
     unsafe {
         let mut device: Option<ID3D12Device> = None;
@@ -1996,6 +2000,38 @@ fn checked_device(
             .is_ok() && arch.UMA.as_bool();
         Ok((device, integrated))
     }
+}
+
+/// Check an explicit DXGI adapter without selecting a fallback, running the
+/// title, or applying the launcher's vendor profile and plugins.
+pub fn gpu_check(index: u32) -> windows::core::Result<()> {
+    // SAFETY: DXGI supplies the adapter and its descriptor.
+    let (adapter, desc) = unsafe {
+        let factory = CreateDXGIFactory2::<IDXGIFactory4>(DXGI_CREATE_FACTORY_FLAGS(0))?;
+        let adapter = factory.EnumAdapters1(index)?;
+        let desc = adapter.GetDesc1()?;
+        (adapter, desc)
+    };
+    let name = String::from_utf16_lossy(&desc.Description);
+    println!(
+        "DXGI[{index}] {} ({:04x}:{:04x}), {} MiB dedicated",
+        name.trim_end_matches('\0'),
+        desc.VendorId,
+        desc.DeviceId,
+        desc.DedicatedVideoMemory >> 20
+    );
+    if !hardware_adapter(&desc) || desc.Flags & DXGI_ADAPTER_FLAG_REMOTE.0 as u32 != 0 {
+        return Err(windows::core::Error::new(DXGI_ERROR_UNSUPPORTED, "not a local hardware adapter"));
+    }
+    let (_, uma) = match probe_device(&adapter) {
+        Ok(checked) => checked,
+        Err(error) => {
+            eprintln!("Adapter cannot start the renderer: {error}");
+            return Err(error);
+        }
+    };
+    println!("Passed the renderer's device checks (FL 12.0, SM 6.6, enhanced barriers, Device10 and CommandList7; UMA={uma}). Gameplay not tested.");
+    Ok(())
 }
 
 // Bypass the process-wide host and its high-performance adapter preference.

@@ -51,6 +51,24 @@ These are in 0.7.8: validated on the GTX 1080 Ti, then released. Later batches s
 | Intel adapter | Any Arc or iGPU log |
 | HDD streaming | A cold run from a mechanical drive, with and without an SSD cache |
 
+## Radeon device preflight
+
+Use `vodka.exe gpu-check --adapter <DXGI index>` to check one adapter without starting the title
+or falling back to another GPU. The index is DXGI display order, not high-performance order.
+Record the printed PCI ID, the driver version, and the result. Exit 0 is a device check, not
+a gameplay pass.
+
+On the tested RX 580 (1002:67df, Windows driver 31.0.21925.1001), both the Windows and bundled
+Agility 1.620.2 paths reject the adapter at the enhanced-barrier check. Do not bypass it: the
+renderer records title texture layouts and queue dependencies with enhanced barriers. An
+isolated legacy render-target clear and copy readback passed on this card; the title still
+needs a legacy backend or a translation runtime that exposes the required feature.
+
+RDNA testing is separate. Keep the stock shader policy for the first run, then compare a
+single candidate path on the same driver and scene. Do not use NoMesh's GTX-only
+five-shader list on AMD: the published RX 5700 test lost the device. A successful offline
+translation does not establish correct lighting or stability in-game.
+
 ## After 0.8.0
 
 - **Shader preparation is slower once.** The rebase changes the translator, so the first launch re-translates every pipeline: about 15 minutes at upstream's default worker count here, about 6 with `LARP_PIPELINE_WORKERS=24` (the tuned launcher now sets it). Later launches reuse the cache.
