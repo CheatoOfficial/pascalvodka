@@ -73,7 +73,7 @@ set "LARP_SKIP_SHADOW_MESH=far"
 set "LARP_FRAME_RATE=60"
 set "LARP_REFLEX=boost"
 set "LARP_DISPLAY_MODE=windowed"
-set "LARP_PROMPTS=xbox"
+rem  Leave prompts to the runner: Auto follows the last input unless overridden.
 set "LARP_FIRST_PERSON=0"
 
 rem --- light -------------------------------------------------------
