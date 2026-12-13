@@ -3,14 +3,14 @@
 GitHub issues are the live queue; this file is the map. It says which track a report belongs to, what a port
 is waiting for, and what a tester can do next. Read [AGENTS.md](AGENTS.md) for the evidence a report needs.
 
+PascalVODKA's support queue covers NVIDIA GTX 10 systems. The GTX 1080 Ti is the primary test card.
+
 ## Tracks
 
 | Track | Issue | Starting point | What counts as verified |
 |---|---|---|---|
 | **HDD / slow storage** | [#8](https://github.com/CheatoOfficial/pascalvodka/issues/8) | larp #6267 (`3771517c`) asks a file's length once instead of before every DirectStorage read; larp #3784 (`9791c96c`) decodes BCPack in a faster crate. Both are on the `port/078` line. | Same route and settings on a real 7200 rpm HDD: cold load time, asset pop-in, and the count and length of stalls, against the previous build. Then the same with the shader/pipeline cache on an SSD, if you have a small one. |
 | **Older CPUs (no AVX2)** | [#9](https://github.com/CheatoOfficial/pascalvodka/issues/9) | A second release build below `x86-64-v3`, plus the static translator from [Elzu400/larp-pascal-ivybridge](https://github.com/Elzu400/larp-pascal-ivybridge) (from allydevs0/unlarp-ivybridge), plus a `d3d12.dll` built without AVX2. | Startup, device creation and world entry on a real non-AVX2 CPU. Emulation is not evidence. |
-| **AMD Polaris** | [#6](https://github.com/CheatoOfficial/pascalvodka/issues/6) | 0.8.0 carries upstream's experimental Radeon support (adapter policy, texture remapping, car glass on RX 6000/7000, an `amdxc64.dll` guard). Reproduce on the RX 580 against that first, before any patch of our own. | Cold and warm boot, world entry, a fixed route and screenshots, with the GTX 1080 Ti kept as the regression baseline. |
-| **Intel Arc / iGPU** | [#10](https://github.com/CheatoOfficial/pascalvodka/issues/10) | Nothing yet — needs a first log through device creation, shader preparation and world entry, with the adapter and driver. | A report per adapter and driver. An Arc pass does not establish iGPU support. |
 | **Lighting / visual** | [#5](https://github.com/CheatoOfficial/pascalvodka/issues/5), [#7](https://github.com/CheatoOfficial/pascalvodka/issues/7) | Sun-shadow tiles, local-light miss forms and the ambient stand-in all landed in 0.7.x. #7 adds a repeatable motel checkpoint. | Same checkpoint, fixed exposure, at night and in direct sun, on the latest build. |
 | **Mesh shaders** | [#4](https://github.com/CheatoOfficial/pascalvodka/issues/4) | The proxy no longer builds pipelines on the render thread (0.7.6). | The jail-door checkpoint, with no freeze on first entry. |
 | **Startup crash** | [#2](https://github.com/CheatoOfficial/pascalvodka/issues/2) | The release bundles the Agility runtime in `D3D12\`; the log says which runtime it asked for. | A log from a machine that used to fail, through device creation. |
@@ -47,11 +47,15 @@ These are in 0.7.8: validated on the GTX 1080 Ti, then released. Later batches s
 | Item | Needs |
 |---|---|
 | Non-AVX2 build | A tester with a pre-Haswell Intel or pre-Zen AMD CPU |
-| Polaris shader path | An RX 470/480/570/580/590 run with driver and VRAM |
-| Intel adapter | Any Arc or iGPU log |
 | HDD streaming | A cold run from a mechanical drive, with and without an SSD cache |
+
+## Outside the support scope
+
+The Radeon Polaris [#6](https://github.com/CheatoOfficial/pascalvodka/issues/6),
+Vega [#12](https://github.com/CheatoOfficial/pascalvodka/issues/12), and Intel graphics
+[#10](https://github.com/CheatoOfficial/pascalvodka/issues/10) reports remain available as references.
+Cross-GPU rendering and frame-generation offload are outside the active queue.
 
 ## After 0.8.0
 
 - **Shader preparation is slower once.** The rebase changes the translator, so the first launch re-translates every pipeline: about 15 minutes at upstream's default worker count here, about 6 with `LARP_PIPELINE_WORKERS=24` (the tuned launcher now sets it). Later launches reuse the cache.
-- **Radeon is upstream's now.** #6 starts from VODKA v0.7.0's experimental support rather than a patch we invent.

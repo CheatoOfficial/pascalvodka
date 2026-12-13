@@ -1,5 +1,5 @@
 name: Bug or crash
-description: Something broke, crashed, looks wrong or runs badly.
+description: Report a crash, visual bug, stutter or other problem on NVIDIA GTX 10.
 labels: ["bug"]
 body:
   - type: markdown
@@ -7,7 +7,7 @@ body:
       value: |
         Please include logs and specs from the same run. Check for updates before reporting.
 
-        On Windows, check **PC Setup** for recommendations. For experimental Radeon or Linux builds, include the build ID. On Linux, include your distribution, Wine or Proton version, and vkd3d-proton version.
+        Check **PC Setup** for NVIDIA GTX 10 recommendations. Include the Windows version and build.
 
   - type: input
     id: version
@@ -22,7 +22,7 @@ body:
     id: gpu
     attributes:
       label: Graphics card and VRAM
-      placeholder: RTX 3070 8 GB
+      placeholder: GTX 1080 Ti 11 GB
     validations:
       required: true
 
@@ -30,7 +30,7 @@ body:
     id: driver
     attributes:
       label: GPU driver version
-      description: Include your driver name and version, such as NVIDIA, AMD Software or Mesa.
+      description: Include the NVIDIA driver version.
       placeholder: "621.47"
     validations:
       required: true

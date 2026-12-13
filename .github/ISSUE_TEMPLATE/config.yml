@@ -2,7 +2,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Questions and help
     url: https://github.com/CheatoOfficial/pascalvodka/issues
-    about: Open an issue with your card, driver version and log.
-  - name: AMD graphics cards
+    about: For GTX 10 support, include your card, NVIDIA driver version and log.
+  - name: Other GPU families
     url: https://github.com/larpcity/larp/releases
-    about: This fork targets NVIDIA. On AMD, please use LarpCity's AMD build.
+    about: See upstream LarpCity builds for hardware outside the GTX 10 family.

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this form when you want a port reviewed, staged or cross-checked. Read
+        Use this form for ports that benefit NVIDIA GTX 10 (Pascal). Read
         [AGENTS.md](https://github.com/CheatoOfficial/pascalvodka/blob/main/AGENTS.md) for the branch and
         evidence rules. **Source only** — a diff and a description, never a binary.
 

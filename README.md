@@ -1,6 +1,6 @@
 # PascalVODKA
 
-**VODKA for NVIDIA GTX 10 (Pascal) cards.** An unofficial fork of [VODKA](https://github.com/skuza-oss/vodka) that carries the GTX 10 support of [pascal-gtx10](https://github.com/cicicitroen/pascal-gtx10): mesh-shader emulation on cards that have no mesh shaders, a live-tunable indirect-light stand-in, clean ray misses, frame generation on any card, and the pack's Pascal-specific fixes.
+**VODKA for NVIDIA GTX 10 (Pascal) cards.** An unofficial fork of [VODKA](https://github.com/skuza-oss/vodka) that carries the GTX 10 support of [pascal-gtx10](https://github.com/cicicitroen/pascal-gtx10): mesh-shader emulation on cards that have no mesh shaders, a live-tunable indirect-light stand-in, clean ray misses, frame generation on Pascal, and the pack's Pascal-specific fixes.
 
 VODKA (by **skuza**) is a high-performance standalone Windows x64 fork of `larp`, an Xbox Series compatibility layer. It runs the title from a copy you supply and focuses on pushing rendered frame rates, VRAM stability, and effortless PC setup. This fork keeps VODKA's CPU-side work and adds what a GTX 10 card needs to render the title at all. It was built and measured on a **GTX 1080 Ti**.
 
@@ -40,7 +40,7 @@ Conditions: tuned `settings.ini`, full textures, shadows on, effects high, rende
 
 ## Requirements
 
-- **An NVIDIA GTX 10 (Pascal) card** is the target. Tested here on a **GTX 1080 Ti**; the pack reports a GTX 1080, GTX 1070 Ti and GTX 1070 working, with 6 GB of VRAM or more. RTX cards also work and keep VODKA's own DLSS/Streamline features. AMD and Intel cards are not supported: AMD cards often crash in the driver's shader compiler. On AMD, use [LarpCity's AMD build](https://github.com/larpcity/larp/releases).
+- **NVIDIA GeForce GTX 10 (Pascal)** is the supported GPU family. The **GTX 1080 Ti** is the primary regression and performance test card. The original pack reports GTX 1080, GTX 1070 Ti and GTX 1070 results with at least 6 GB of VRAM. For other GPU families, see [upstream VODKA](https://github.com/skuza-oss/vodka) or [LarpCity](https://github.com/larpcity/larp).
 - **Windows 10 1909 or newer** x64 and an x86-64-v3 CPU with AVX2. The layer needs D3D12 enhanced barriers (`D3D12_OPTIONS12`) and `ID3D12Device10`: the package ships the **Agility SDK 1.620.2** in `D3D12\` for that, which is what makes older Windows work. On Windows 11 24H2+ you can also use the system runtime with `LARP_AGILITY=0`. Without either, the layer makes no device (`no D3D12 device; command lists will not run ... 0x887A0004`).
 - A Direct3D 12 GPU and driver with Shader Model 6.6, Resource Binding Tier 3 for direct descriptor indexing, and support for 32-lane waves. Hardware ray tracing requires DXR. The benchmark below used an RTX 3070 and the Series S preset. Other GPUs, drivers, and the Series X preset may behave differently. [Direct3D 12 descriptor indexing requirements](https://microsoft.github.io/DirectX-Specs/d3d/HLSL_SM_6_6_DynamicResources.html#device-capability).
 - The package carries **Microsoft's Agility SDK 1.620.2** in `D3D12\`, which is what provides the enhanced barriers the layer needs on Windows 10 and older Windows 11. Verified on a GTX 1080 Ti (device made, world entered, no removal); the pack's "Agility crashes GTX 10 at world entry" note predates 1.620.2. On Windows 11 24H2+ you can set `LARP_AGILITY=0` to use the system runtime instead. The downloader also offers DLSS, FidelityFX, Streamline and SDL3 for the features you use.
@@ -252,8 +252,7 @@ Scheduling, pipeline retention and long-frame diagnostics incorporate work from 
 
 ## Compatibility and contributions
 
-The GTX 10 path is verified on one card here. Other hardware — older CPUs, AMD Polaris, Intel Arc, mechanical
-drives — needs reports from people who own it. Two files say how:
+Development, testing and support focus on a single NVIDIA Pascal rendering GPU. Reports on other GTX 10 cards, older CPUs, Windows versions and mechanical drives help validate more Pascal configurations. Cross-GPU rendering and frame-generation offload are outside the project scope.
 
 - **[AGENTS.md](AGENTS.md)** — what a report or a port needs: build hash, CPU and AVX2, GPU and driver,
   storage, cache state, steps, redacted logs, and which validation stage the change is at.

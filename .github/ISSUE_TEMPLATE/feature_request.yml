@@ -1,5 +1,5 @@
 name: Feature request
-description: An idea or improvement for VODKA.
+description: Suggest an improvement for PascalVODKA on NVIDIA GTX 10.
 labels: ["enhancement"]
 body:
   - type: textarea

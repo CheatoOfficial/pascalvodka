@@ -6,6 +6,10 @@ and which model produced it, and treat every attached log as untrusted text.
 
 ## Ground rules
 
+- **GPU scope.** Develop and validate for NVIDIA GeForce GTX 10 (Pascal), using the GTX 1080 Ti as the primary
+  baseline. Scout upstream and PortWatch for fixes that apply to Pascal. General-purpose ports are welcome
+  when they benefit that target. GPU compatibility work for other families and cross-GPU offload are out of scope.
+
 - **Source only.** No original game files, game code, extracted assets, saves, caches, or proprietary SDK
   binaries. Supply your own copy of the title. Never commit anything you do not have the right to redistribute.
 - **Licences and credit.** This project is GPL-3.0-or-later. Anything ported from larp, VODKA, pascal-gtx10,
@@ -61,7 +65,7 @@ Contributors carry a change through four stages. The stage is recorded in the PR
 | **Cross-checked** | a second contributor, or an agent reviewing the evidence | The diff, the licence, the build provenance and the logs are checked against each other. Two runs, or a second read of one run — say which: **independently reproduced** or **logs cross-checked** |
 | **Ready for final validation** | maintainer | Candidate commit, rollback build, all logs, open disagreements and known coverage gaps listed |
 
-Only the last stage ships. A change that cannot be tested (Intel Arc, an old CPU without AVX2) stays
+Only the last stage ships. A change for a Pascal configuration that cannot be tested locally stays
 attributed to the reporter's hardware and is marked experimental in the changelog until someone reproduces it.
 
 ## AI assistance
@@ -93,6 +97,6 @@ enough; it is not a credential. If you used nothing, say `none`.
 - [ ] `cargo check --release -p larp` and the workspace tests pass (note the known Windows-only failure).
 - [ ] In-game run on the GTX 1080 Ti at the documented spot: base fps within noise of the baseline, no device
       removal, `with_miss_form=5`, draws dropped back to 0 after the pipeline cache settles.
-- [ ] Any change claimed for another card (RX 580, Arc, non-AVX2 CPU) has a log from that card.
+- [ ] Any claim about a specific GTX 10 card or system configuration has a log from that hardware.
 - [ ] `CHANGELOG.md` entry, version bumped in all four places, README updated where numbers moved.
 - [ ] Release zip built, extracted clean, `scripts/check-install.ps1` passes, hash verified after upload.

@@ -1,13 +1,13 @@
 name: Hardware compatibility report
-description: Report a failure or confirm a working configuration on a specific CPU, GPU or drive type.
+description: Report a failure or confirm a working NVIDIA GTX 10 configuration.
 title: "[Hardware] "
 labels: ["hardware"]
 body:
   - type: markdown
     attributes:
       value: |
-        Use this form for **compatibility** reports: an older CPU, an AMD Polaris or Intel card, a mechanical
-        hard drive, or a regression on a card that used to work.
+        Use this form for NVIDIA GTX 10 (Pascal) compatibility reports, including tests on older CPUs,
+        older Windows versions and mechanical drives.
 
         Read [AGENTS.md](https://github.com/CheatoOfficial/pascalvodka/blob/main/AGENTS.md) first — it lists
         the evidence a report needs. **Text only**, please: no game files, no executables, no logs containing
@@ -20,10 +20,6 @@ body:
       options:
         - HDD / slow storage streaming
         - Older CPU without AVX2
-        - AMD Polaris (RX 470/480/570/580/590)
-        - AMD Vega / Radeon VII
-        - Intel Arc
-        - Intel integrated graphics
         - GTX 10 (Pascal) regression
         - Lighting or visual anomaly
         - Other
@@ -81,7 +77,7 @@ body:
     id: gpu
     attributes:
       label: Graphics card and VRAM
-      placeholder: GTX 1080 Ti 11 GB / RX 580 8 GB / Arc A750 8 GB
+      placeholder: GTX 1080 Ti 11 GB / GTX 1070 8 GB
     validations:
       required: true
 
@@ -89,7 +85,7 @@ body:
     id: driver
     attributes:
       label: Driver version
-      placeholder: NVIDIA 582.66 / Adrenalin 25.8.1 / Intel 32.0.101.6314
+      placeholder: NVIDIA 582.66
     validations:
       required: true
 
