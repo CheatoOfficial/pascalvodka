@@ -86,3 +86,6 @@ if ($bad -eq 0) {
     Write-Host ("$bad thing(s) missing. Fix those above, then run this again.") -ForegroundColor Yellow
 }
 Write-Host ""
+
+if ($bad -gt 0) { exit 1 }
+exit 0

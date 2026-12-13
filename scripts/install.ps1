@@ -31,9 +31,10 @@ foreach ($f in @('vodka.exe', 'd3d12.dll', 'Run-Pascal.cmd')) {
     if (Test-Path (Join-Path $root $f)) { Write-Host ("  ok   " + $f) -ForegroundColor Green }
     else { Write-Host ("  MISS " + $f) -ForegroundColor Red; $missing += $f }
 }
-if (-not (Test-Path (Join-Path $root 'meshemu\tools\meshemu-conv.exe'))) {
-    Write-Host '  MISS meshemu\tools\meshemu-conv.exe' -ForegroundColor Red
-    $missing += 'meshemu'
+$converter = 'tools\meshemu-conv.exe'
+if (-not (Test-Path -LiteralPath (Join-Path $root $converter) -PathType Leaf)) {
+    Write-Host "  MISS $converter" -ForegroundColor Red
+    $missing += $converter
 }
 if ($missing) {
     Write-Host ''
@@ -90,7 +91,13 @@ if (-not (Test-Path $import)) {
 # 4. preflight
 Step 4 'Preflight'
 $check = Join-Path $root 'scripts\check-install.ps1'
-if (Test-Path $check) { & $check } else { Write-Host '  MISS scripts\check-install.ps1' -ForegroundColor Red; $fail++ }
+if (Test-Path $check) {
+    & $check
+    if ($LASTEXITCODE -ne 0) { $fail++ }
+} else {
+    Write-Host '  MISS scripts\check-install.ps1' -ForegroundColor Red
+    $fail++
+}
 
 if ($fail) {
     Write-Host ''
