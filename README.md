@@ -4,7 +4,8 @@ Edited code.rs values to correct lighting for phone, various screens, other ligh
 
 Running install.cmd will install PascalVODKA 0.8.1 with my modified code.rs.
 
-I have also included the edited .exe file for easier drag and drop, but would recommend compiling yourself.
+Edited .exe file for easier drag and drop, but would recommend compiling yourself and not running random downloaded .exe files. https://www.mediafire.com/file/db02g5ud9md12d0/vodka.exe/file
+
 
 # PascalVODKA
 
