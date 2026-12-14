@@ -1,17 +1,3 @@
-pascalvodka-0.8.1-lighting-fix
-
-Still testing.
-
-Edited code.rs values to correct lighting for phone, various screens, other lighting sources.
-
-
-Do not download and run random .exe files. Compile it yourself.
-
-Edited .exe file for easier drag and drop, but would recommend compiling yourself and not running random downloaded .exe files. May not work. https://www.mediafire.com/file/db02g5ud9md12d0/vodka.exe/file
-
-Do not download and run random .exe files. Compile it yourself.
-
-
 # PascalVODKA
 
 **VODKA for NVIDIA GTX 10 (Pascal) cards.** An unofficial fork of [VODKA](https://github.com/skuza-oss/vodka) that carries the GTX 10 support of [pascal-gtx10](https://github.com/cicicitroen/pascal-gtx10): mesh-shader emulation on cards that have no mesh shaders, a live-tunable indirect-light stand-in, clean ray misses, frame generation on any card, and the pack's Pascal-specific fixes.
