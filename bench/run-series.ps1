@@ -97,9 +97,13 @@ foreach ($need in @($port, $runPascal)) {
 $python = $null
 foreach ($cand in @(@('py', '-3'), @('python'), @('python3'))) {
     $cmd = Get-Command $cand[0] -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $cmd -or $cmd.Source -like '*\WindowsApps\*') { continue }   # the Store's stand-in opens the Store
+    if (-not $cmd) { continue }
     $pre = @($cand | Select-Object -Skip 1)
-    $ok = & $cmd.Source @pre -c 'import sys; print(int(sys.version_info >= (3, 11)))' 2>$null
+    # (the Store's stand-in for python.exe answers with an error, not a version; Windows PowerShell
+    # would stop on a native command's stderr under 'Stop')
+    $ErrorActionPreference = 'Continue'
+    try { $ok = & $cmd.Source @pre -c 'import sys; print(int(sys.version_info >= (3, 11)))' 2>$null } catch { $ok = $null }
+    $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -eq 0 -and "$ok".Trim() -eq '1') { $python = @($cmd.Source) + $pre; break }
 }
 if (-not $python) {
