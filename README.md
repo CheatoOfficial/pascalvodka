@@ -1,5 +1,7 @@
 pascalvodka-0.8.1-lighting-fix
 
+Still testing.
+
 Edited code.rs values to correct lighting for phone, various screens, other lighting sources.
 
 Running install.cmd will install PascalVODKA 0.8.1 with my modified code.rs.
