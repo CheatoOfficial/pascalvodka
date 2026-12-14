@@ -18,8 +18,14 @@ of this script.
 Builds only the portable package and removes any previous installer from dist.
 .PARAMETER AllowDirty
 Packages a checkout with uncommitted changes, including untracked files (test builds only).
+.PARAMETER BenchRepo
+A vodka-bench checkout: its bench goes into the package as bench\ (scripts\package-bench.ps1: its
+dist\vodka-bench.exe, made by its own scripts\build-release.ps1, and its series tools). Defaults to
+VODKA_BENCH_REPO; without either, the package has no bench\.
 .EXAMPLE
 .\scripts\build-release.ps1 -TargetDir F:\DevCaches\vodka-fat
+.EXAMPLE
+.\scripts\build-release.ps1 -BenchRepo ..\vodka-bench
 #>
 [CmdletBinding()]
 param(
@@ -27,6 +33,7 @@ param(
     [switch]$SkipBuild,
     [switch]$SkipInstaller,
     [switch]$AllowDirty,
+    [string]$BenchRepo = $env:VODKA_BENCH_REPO,
     [switch]$Help
 )
 
@@ -173,6 +180,13 @@ $versions = [ordered]@{
 $mismatches = @($versions.Values | Where-Object { $_ -isnot [string] -or $_ -cne $version })
 if ($version -notmatch '^\d+\.\d+\.\d+$' -or $mismatches.Count) {
     throw "Versions disagree: $(($versions.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ', ')."
+}
+
+# The optional bench (bench\), checked now rather than after the long build: a clean vodka-bench
+# checkout whose commit is published (its source must be reachable: GPL) and a scrubbed exe built from it.
+$benchNames = @()
+if ($BenchRepo) {
+    $benchNames = @(& (Join-Path $PSScriptRoot 'package-bench.ps1') -BenchRepo $BenchRepo -ListOnly)
 }
 
 $exe = Join-Path $TargetDir "$targetTriple\release\vodka.exe"
@@ -372,6 +386,7 @@ if (Test-Path -LiteralPath $release) {
     $allowed = @{}
     foreach ($name in $copies.Keys) { $allowed[$name] = $true }
     foreach ($name in $rootFiles) { $allowed[$name] = $true }
+    foreach ($name in $benchNames) { $allowed[$name] = $true }
     foreach ($shader in $shaderFiles) { $allowed["shader-replace/$($shader.Name)"] = $true }
     foreach ($item in Get-ChildItem -LiteralPath $release -Recurse -Force) {
         if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
@@ -395,6 +410,10 @@ try {
         if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
         Copy-Item -LiteralPath (Join-Path $repo $copies[$name]) -Destination $dest
     }
+    if ($benchNames) {
+        $written = @(& (Join-Path $PSScriptRoot 'package-bench.ps1') -BenchRepo $BenchRepo -Destination $payload)
+        if (Compare-Object $benchNames $written) { throw "bench\ changed while packaging: $($written -join ', ')." }
+    }
     New-Item -ItemType Directory -Path (Join-Path $payload 'shader-replace') -Force | Out-Null
     foreach ($shader in $shaderFiles) {
         Copy-Item -LiteralPath $shader.FullName -Destination (Join-Path $payload 'shader-replace')
@@ -403,7 +422,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = Join-Path $stage $zipName
-    $entryNames = @('vodka.exe', 'vodka-launcher.exe') + @($copies.Keys) +
+    $entryNames = @('vodka.exe', 'vodka-launcher.exe') + @($copies.Keys) + $benchNames +
         @($shaderFiles | ForEach-Object { "shader-replace/$($_.Name)" })
     $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
     try {
@@ -492,4 +511,5 @@ try {
 }
 
 $installerNote = if ($makensis) { ", $(Join-Path $dist $setupName)" } else { '' }
-Write-Host "Wrote $(Join-Path $dist $zipName)$installerNote and SHA256SUMS.txt: v$version, build $buildId ($(@($shaderFiles).Count) shader files)."
+$benchNote = if ($benchNames) { ", bench\ ($($benchNames.Count) files)" } else { '' }
+Write-Host "Wrote $(Join-Path $dist $zipName)$installerNote and SHA256SUMS.txt: v$version, build $buildId ($(@($shaderFiles).Count) shader files$benchNote)."

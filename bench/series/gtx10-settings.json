@@ -1,0 +1,66 @@
+{
+ "name": "gtx10-settings",
+ "description": "The settings that matter on a GTX 10, against the base, two passes each. About 2 h.",
+ "preset": "gtx10-series-s-fsr",
+ "preset_from": "series-s",
+ "preset_set": [
+  "upscaler=fsr"
+ ],
+ "base_env": {
+  "LARP_FRAME_GENERATION": "off"
+ },
+ "base": "base",
+ "configs": [
+  {
+   "name": "base",
+   "titre": "Base: Run-Pascal.cmd and the player's F10 settings",
+   "env": {}
+  },
+  {
+   "name": "fsr-080",
+   "titre": "FSR render scale 0.8",
+   "description": "Fewer pixels before FSR: 10.7 % faster than 0.9 on a GTX 1080 Ti, a little softer.",
+   "env": {
+    "LARP_UPSCALER_SCALE": "0.8"
+   }
+  },
+  {
+   "name": "detail-90",
+   "titre": "Draw distance 90 %",
+   "description": "Object and grass detail distances at 90 %: fewer draw calls.",
+   "env": {
+    "LARP_DRAW_SCALE": "90%"
+   }
+  },
+  {
+   "name": "async-compute-off",
+   "titre": "Async compute off",
+   "description": "No async compute queue: about 2 % faster on the still shots of a GTX 1080 Ti, to confirm.",
+   "env": {
+    "LARP_ASYNC_COMPUTE": "0"
+   }
+  },
+  {
+   "name": "one-queue",
+   "titre": "One queue",
+   "description": "All work through the graphics queue: about 2 % faster on the still shots of a GTX 1080 Ti, to confirm.",
+   "env": {
+    "LARP_ONE_QUEUE": "1"
+   }
+  },
+  {
+   "name": "control",
+   "titre": "Control (= base)",
+   "description": "The base again: the drift over the series.",
+   "env": {}
+  }
+ ],
+ "repeats": 2,
+ "warmup_pass": true,
+ "short": true,
+ "full_stills": true,
+ "quiet": true,
+ "retries": 1,
+ "pass_timeout_s": 2400,
+ "wait_for_game_s": 1800
+}

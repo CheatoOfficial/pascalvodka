@@ -1,0 +1,28 @@
+{
+ "name": "first-run",
+ "description": "First pass: the base once, after a warm-up pass that builds the shader cache. About 30 min the first time, 20 after.",
+ "preset": "gtx10-series-s-fsr",
+ "preset_from": "series-s",
+ "preset_set": [
+  "upscaler=fsr"
+ ],
+ "base_env": {
+  "LARP_FRAME_GENERATION": "off"
+ },
+ "base": "base",
+ "configs": [
+  {
+   "name": "base",
+   "titre": "Base: Run-Pascal.cmd and the player's F10 settings",
+   "env": {}
+  }
+ ],
+ "repeats": 1,
+ "warmup_pass": true,
+ "short": true,
+ "full_stills": true,
+ "quiet": true,
+ "retries": 1,
+ "pass_timeout_s": 2400,
+ "wait_for_game_s": 1800
+}
