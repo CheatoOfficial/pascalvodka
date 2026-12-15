@@ -207,7 +207,11 @@ Write-Host "  file      $specFile"
 # --dry-run: also the bench's own plan for the base, which checks the port, the game folder and the
 # preset without launching anything.
 if ($dry) {
-    $plan = Invoke-Bench @('launch', '--layer', $port, '--game', $game, '--preset', $preset, '--warm-then-run', '--short')
+    # the series' own scenario (the ready series: vodka-complet, all views) and length, as its passes run
+    $planArgs = @('launch', '--layer', $port, '--game', $game, '--preset', $preset, '--warm-then-run')
+    if ($spec.scenario) { $planArgs += @('--scenario', [string]$spec.scenario) }
+    if ($spec.short) { $planArgs += '--short' }
+    $plan = Invoke-Bench $planArgs
     Write-Host ''
     Write-Host "vodka-bench's plan (exit code $($plan.Code)):" -ForegroundColor Cyan
     Write-Host $plan.Text

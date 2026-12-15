@@ -5,7 +5,8 @@ Puts vodka-bench into a package or an install folder, as <Destination>\bench\.
 vodka-bench is a separate GPL-3.0-or-later program with its own repository. This script takes from a
 vodka-bench checkout only what the package runs: dist\vodka-bench.exe (made by that checkout's
 scripts\build-release.ps1, which removes the build machine's paths from the exe), the series tools
-(tools\vodka_series.py, vodka_rapport.py, calme.json), the shot list they read (paths\standard.json),
+(tools\vodka_series.py, vodka_rapport.py, calme.json), the shot lists they read (paths\standard.json and
+paths\vodka-complet.json, the complete scenario's 26 views; the exe holds its own copy of the paths),
 the settings catalogue (docs\reglages-a-essayer.md), LICENSE and NOTICE. It adds this repository's
 bench\ folder (Run-Bench.cmd, run-series.ps1, README.md, series\) and writes bench\SOURCE.txt: the
 source repository, the exact commit, the exe's SHA-256.
@@ -57,6 +58,7 @@ $fromBench = [ordered]@{
     'bench/tools/vodka_rapport.py' = 'tools\vodka_rapport.py'
     'bench/tools/calme.json' = 'tools\calme.json'
     'bench/paths/standard.json' = 'paths\standard.json'
+    'bench/paths/vodka-complet.json' = 'paths\vodka-complet.json'
     'bench/docs/reglages-a-essayer.md' = 'docs\reglages-a-essayer.md'
     'bench/LICENSE' = 'LICENSE'
     'bench/NOTICE' = 'NOTICE'
@@ -72,6 +74,14 @@ foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'bench\series') -Filt
 foreach ($pair in @(@($BenchRepo, $fromBench), @($repo, $fromHere))) {
     foreach ($rel in $pair[1].Values) {
         if (-not (Test-Path -LiteralPath (Join-Path $pair[0] $rel) -PathType Leaf)) { throw "Missing '$(Join-Path $pair[0] $rel)'." }
+    }
+}
+# Each ready series' scenario has its shot list in the package (the series tool and the report read it).
+foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'bench\series') -Filter '*.json' -File) {
+    $scenario = "$((Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).scenario)".Trim()
+    if (-not $scenario) { $scenario = 'standard' }
+    if (-not $fromBench.Contains("bench/paths/$scenario.json")) {
+        throw "bench\series\$($f.Name) runs the scenario '$scenario', whose shot list (paths\$scenario.json) is not packaged."
     }
 }
 

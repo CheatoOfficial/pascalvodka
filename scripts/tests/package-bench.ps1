@@ -38,7 +38,7 @@ function Assert-Refused([string]$Pattern, [scriptblock]$Run) {
 try {
     # A vodka-bench checkout with a published commit (a local bare repository stands for GitHub).
     foreach ($f in 'tools\vodka_series.py', 'tools\vodka_rapport.py', 'tools\calme.json', 'paths\standard.json',
-        'docs\reglages-a-essayer.md', 'LICENSE', 'NOTICE', 'app\src-tauri\src\main.rs', 'Cargo.toml') {
+        'paths\vodka-complet.json', 'docs\reglages-a-essayer.md', 'LICENSE', 'NOTICE', 'app\src-tauri\src\main.rs', 'Cargo.toml') {
         Set-File (Join-Path $bench $f) "fixture $f"
     }
     Set-File (Join-Path $bench '.gitignore') "dist/`n"
@@ -61,7 +61,7 @@ try {
     # 1. The list, then an install: every file, SOURCE.txt naming the commit and the public repository.
     $names = @(& $packager -BenchRepo $bench -ListOnly)
     $want = @('bench/vodka-bench.exe', 'bench/tools/vodka_series.py', 'bench/tools/vodka_rapport.py', 'bench/tools/calme.json',
-        'bench/paths/standard.json', 'bench/docs/reglages-a-essayer.md', 'bench/LICENSE', 'bench/NOTICE',
+        'bench/paths/standard.json', 'bench/paths/vodka-complet.json', 'bench/docs/reglages-a-essayer.md', 'bench/LICENSE', 'bench/NOTICE',
         'bench/Run-Bench.cmd', 'bench/run-series.ps1', 'bench/README.md') + $series + @('bench/SOURCE.txt')
     if (Compare-Object $want $names) { throw "Unexpected list: $($names -join ', ')" }
     $install = Join-Path $temp 'install'
@@ -73,8 +73,22 @@ try {
         if (-not $source.Contains($s)) { throw "SOURCE.txt lacks '$s':`n$source" }
     }
 
-    # 2. Refusals: a machine path in the exe, an exe its release script did not write, an exe older
-    #    than its source, uncommitted changes, an unpublished commit.
+    # The ready series run the complete scenario, every view, at least 3 passes a configuration.
+    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $here 'bench\series') -Filter '*.json') {
+        $s = Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($s.scenario -ne 'vodka-complet' -or $s.short -ne $false) { throw "$($f.Name): not the complete scenario on all views." }
+        if (@($s.configs).Count -gt 1 -and $s.repeats -lt 3) { throw "$($f.Name): fewer than 3 passes a configuration." }
+        $controls = @($s.configs | Where-Object { $_.name -ne $s.base -and -not @($_.env.PSObject.Properties).Count -and -not $_.settings_set })
+        if (@($s.configs).Count -gt 1 -and -not $controls) { throw "$($f.Name): no control (the base again)." }
+    }
+
+    # 2. Refusals: a series whose scenario's shot list is not packaged, a machine path in the exe, an
+    #    exe its release script did not write, an exe older than its source, uncommitted changes, an
+    #    unpublished commit.
+    $odd = Join-Path $fork 'bench\series\odd.json'
+    Set-File $odd '{"name": "odd", "scenario": "vodka-elsewhere"}'
+    Assert-Refused 'is not packaged' { & $packager -BenchRepo $bench -ListOnly }
+    Remove-Item -LiteralPath $odd
     $null = Set-Exe ([Text.Encoding]::ASCII.GetBytes("MZ $($env:USERPROFILE)\.cargo\registry\src\x.rs"))
     Assert-Refused 'path of this machine' { & $packager -BenchRepo $bench -ListOnly }
     $null = Set-Exe ([Text.Encoding]::Unicode.GetBytes("MZ $($env:USERPROFILE.ToUpperInvariant())"))
