@@ -1729,19 +1729,19 @@ const POPS_NOTHING_TO_WAIT_FOR: &[u32] = &[
         to: 0x166c,
         every_host: true,
         words: &[
-            0xF424_019C, // 1638 s_buffer_load_dwordx2 s[6:7], s[56:59], 0x0: L, 1/L
-            0xFA00_0000, // 163c
-            0x7E38_0284, // 1640 v_mov_b32 v28, 4 (the title's)
-            0xBF8C_C07F, // 1644 s_waitcnt lgkmcnt(0)
-            0x9009_8106, // 1648 s_lshr_b32 s9, s6, 1
-            0x8006_0906, // 164c s_add_u32 s6, s6, s9
-            0x8086_FF06, // 1650 s_sub_u32 s6, s6, lit(0x24400000): L^1.5/512
-            0x2440_0000, // 1654
-            0x8506_0680, // 1658 s_cselect_b32 s6, 0, s6
-            0x8486_0706, // 165c s_max_u32 s6, s6, s7
-            0x0E20_2606, // 1660 v_mul_legacy_f32 v16, s6, v19 (the title's at 0x1648)
-            0x0E22_2806, // 1664 v_mul_legacy_f32 v17, s6, v20
-            0x0E24_2C06, // 1668 v_mul_legacy_f32 v18, s6, v22
+            0xF424_019C, // s_buffer_load_dwordx2 s[6:7], s[56:59], 0x0: L, 1/L
+            0xFA00_0000,
+            0x7E38_0284, // v_mov_b32 v28, 4 (the title's)
+            0xBF8C_C07F, // s_waitcnt lgkmcnt(0)
+            0x8086_FF06, // s_sub_u32 s6, s6, lit: L / 2^12
+            0x0600_0000, //   12 << 23
+            0x8506_0680, // s_cselect_b32 s6, 0, s6
+            0x8386_FF06, // s_min_u32 s6, s6, lit: the cap
+            0x3C80_0000, //   1/32
+            0x8486_0706, // s_max_u32 s6, s6, s7
+            0x0E20_2606, // v_mul_legacy_f32 v16, s6, v19
+            0x0E22_2806, // v_mul_legacy_f32 v17, s6, v20
+            0x0E24_2C06, // v_mul_legacy_f32 v18, s6, v22
         ],
     },
     // The same program, its other way (the emissive with the normal packed beside it): the
@@ -1765,17 +1765,17 @@ const POPS_NOTHING_TO_WAIT_FOR: &[u32] = &[
         to: 0x1798,
         every_host: true,
         words: &[
-            0xBF8C_C07F, // 176c s_waitcnt lgkmcnt(0)
-            0x9009_8106, // 1770 s_lshr_b32 s9, s6, 1
-            0x8006_0906, // 1774 s_add_u32 s6, s6, s9
-            0x8086_FF06, // 1778 s_sub_u32 s6, s6, lit(0x24400000): L^1.5/512
-            0x2440_0000, // 177c
-            0x8506_0680, // 1780 s_cselect_b32 s6, 0, s6
-            0x8486_0706, // 1784 s_max_u32 s6, s6, s7
-            0x0E26_2606, // 1788 v_mul_legacy_f32 v19, s6, v19 (the title's at 0x1770)
-            0x0E28_2806, // 178c v_mul_legacy_f32 v20, s6, v20
-            0x0E2C_2C06, // 1790 v_mul_legacy_f32 v22, s6, v22
-            0x0E40_3B1B, // 1794 v_mul_legacy_f32 v32, v27, v29 (0x177c)
+            0xBF8C_C07F, // s_waitcnt lgkmcnt(0)
+            0x8086_FF06, // s_sub_u32 s6, s6, lit: L / 2^12
+            0x0600_0000,
+            0x8506_0680, // s_cselect_b32 s6, 0, s6
+            0x8386_FF06, // s_min_u32 s6, s6, lit: the cap
+            0x3C80_0000,
+            0x8486_0706, // s_max_u32 s6, s6, s7
+            0x0E26_2606, // v_mul_legacy_f32 v19, s6, v19
+            0x0E28_2806, // v_mul_legacy_f32 v20, s6, v20
+            0x0E2C_2C06, // v_mul_legacy_f32 v22, s6, v22
+            0x0E40_3B1B, // v_mul_legacy_f32 v32, v27, v29
         ],
     },
     // geektechniquestudios (larpcity/larp #2998), via rinsrevenge (VODKA #404).
