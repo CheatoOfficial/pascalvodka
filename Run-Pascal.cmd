@@ -56,24 +56,28 @@ if exist "%~dp0dlss\sl.interposer.dll" set "LARP_DLSS_PATH=%~dp0dlss"
 if exist "%~dp0streamline\sl.interposer.dll" set "LARP_STREAMLINE_DIR=%~dp0streamline"
 
 rem --- picture -----------------------------------------------------
-rem  0.9 = 1728x976 internal, upscaled to the output above (measured: 81 shown, floor 76).
-rem  0.7 = 1344x752 is the softer, faster step. 1.0 is NOT native: it lands on
+rem  1.0 = native: the whole output size is rendered (measured: 19 (57)
+rem  with the layer's 3x generation). 0.9 = 1728x976 is the faster,
+rem  softer step; 0.7 = 1344x752 the next one down.
 set "LARP_UPSCALER=fsr"
-set "LARP_UPSCALER_SCALE=0.9"
+set "LARP_UPSCALER_SCALE=1.0"
 set "LARP_SHARPENING=0.5"
 set "LARP_TEXTURE_DETAIL=0"
-rem  FSR Quality (1280x720), which looks softer than 0.9 and only gained fps
-rem  because it renders less. 4x at 0.9 gives the most pixels that hold 60.
+rem  MVFG 3x was the smoothest on the GTX 1080 Ti in the camera-turn
+rem  display-timing test (4x submitted more frames but fewer reached the
+rem  display while turning).
 set "LARP_FRAME_GENERATOR=mvfg"
-set "LARP_FRAME_GENERATION=4x"
+set "LARP_RAIN_FIX=1"
+set "LARP_FRAME_GENERATION=3x"
 set "LARP_FG_HUDLESS=1"
 set "LARP_FG_TURN_RESET=8"
-rem  Distant shadow cascades drop their mesh draws: free frames (measured).
-set "LARP_SKIP_SHADOW_MESH=far"
+rem  Far shadow cascades are drawn: skipping their mesh draws leaves stale
+rem  cells in the atlas, which read as hard dark rectangles (issue #37).
+set "LARP_SKIP_SHADOW_MESH=0"
 set "LARP_FRAME_RATE=60"
 set "LARP_REFLEX=boost"
 set "LARP_DISPLAY_MODE=windowed"
-set "LARP_PROMPTS=xbox"
+set "LARP_PROMPTS=auto"
 set "LARP_FIRST_PERSON=0"
 
 rem --- light -------------------------------------------------------
@@ -81,6 +85,9 @@ rem  The indirect-light stand-in. Without these three the resolve never runs
 rem  and interiors go dark (and a CPU-read water target can abort the layer).
 set "LARP_AMBIENT=0.8"
 set "LARP_AMBIENT_ASIDE=1"
+rem The reflection stand-in leaves black ghost silhouettes on moving objects;
+rem keep it off. The title's own screen-space reflections stay.
+set "LARP_AMBIENT_SPECULAR=0"
 if exist "%~dp0ambient-live.txt" set "LARP_AMBIENT_LIVE=%~dp0ambient-live.txt"
 
 rem --- no ray-tracing hardware ---------------------------------------

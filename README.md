@@ -13,7 +13,7 @@ All documentation in this repository is **English only**.
 - **VODKA** — the base fork, by skuza and contributors: [skuza-oss/vodka](https://github.com/skuza-oss/vodka)
 - **pascal-gtx10** — the GTX 10 pack this fork ports, by cicicitroen and contributors: [cicicitroen/pascal-gtx10](https://github.com/cicicitroen/pascal-gtx10)
 - **larp** — the Xbox Series compatibility layer both are built on: [larpcity/larp](https://github.com/larpcity/larp)
-- **Current base** - VODKA **v0.7.0** (PascalVODKA 0.8.2). See [CHANGELOG.md](CHANGELOG.md) for what was taken and what was kept.
+- **Current base** - VODKA **v0.7.5** (PascalVODKA 0.9.0). See [CHANGELOG.md](CHANGELOG.md) for what was taken and what was kept.
 - **Tracking upstream** — remotes, branches, merge steps and conflict hotspots: [UPSTREAM.md](UPSTREAM.md)
 
 ## What this fork adds
@@ -75,7 +75,7 @@ It fetches the FSR runtime, checks the package, verifies the game folder, runs t
 | `scripts\get-runtimes.ps1` | Downloads FidelityFX (`-Components FSR`), verified by SHA-256 |
 | `scripts\import-game.ps1` | Checks the folder holds `game_scarlett_master.exe`, saves it to `game-path.txt` |
 | `scripts\check-install.ps1` | Names anything missing and the command that fixes it |
-| `Run-Pascal.cmd` | Starts the layer with the tuned Pascal profile (FSR 0.9 → 1728×976, MVFG 4×, far shadows, intro skipped) |
+| `Run-Pascal.cmd` | Starts the layer with the tuned Pascal profile (FSR native 1.0, MVFG 3x, automatic input prompts, intro skipped) |
 
 ### By hand, if you prefer
 
@@ -123,9 +123,9 @@ frame_generator = mvfg
 frame_generation = 3x
 ```
 
-`LARP_FRAME_RATE` pins the rendered rate (for example `20`) so the generated frames land evenly; `LARP_FG_TURN_RESET=8` shows the real frame when the camera turns more than 8 degrees between two real frames. The pack's ambient light stand-in is tuned live in `ambient-live.txt`; `GTX10_OMBRES=far` skips distant cascade shadow draws. `LARP_AGILITY=0` is only for a folder that has an Agility SDK `D3D12\` in it.
+`LARP_FRAME_RATE` pins the rendered rate (for example `20`) so the generated frames land evenly; `LARP_FG_TURN_RESET=8` shows the real frame when the camera turns more than 8 degrees between two real frames. The pack's ambient light stand-in is tuned live in `ambient-live.txt`; its reflection estimate is off (`specular=0`) because it left black ghosts behind moving objects. `GTX10_OMBRES=far` skips distant cascade shadow draws but leaves stale shadow cells (dark rectangles), so it now defaults to `0`. `LARP_AGILITY=0` is only for a folder that has an Agility SDK `D3D12\` in it.
 
-On a card without ray tracing (every GTX 10) the layer makes the substituted ray-tracing sites miss by itself, so their passes still run and the ambient stand-in covers what the misses leave. The local-light shadow passes, which have no translation, use the `.miss.dxil` files in `shader-replace\` for the same result; keep them when you update. If night scenes go black around lights, check the log for `passed over` warnings: a missing miss form drops its pass. Keep `ambient-live.txt` at its shipped values (`ambient=6`, `night=0.05`): raising them only hides a missing pass and washes out the day. `LARP_SOFT_RT=1` instead keeps each program's BVH walk and traces it on the shader cores — the real lighting, at a large cost. Pair it with 1280x720 FSR performance, an empty `LARP_SHADER_REPLACE` folder and a cleared `cache\shaders`.
+On a card without ray tracing (every GTX 10) the layer makes the substituted ray-tracing sites miss by itself, so their passes still run and the ambient stand-in covers what the misses leave. The local-light shadow passes, which have no translation, use the `.miss.dxil` files in `shader-replace\` for the same result; keep them when you update. If night scenes go black around lights, check the log for `passed over` warnings: a missing miss form drops its pass. The shipped `ambient-live.txt` uses `ambient=6`, `night=0.6`, `calm=0.7` and `specular=0`; raising `ambient` or `night` further only hides a missing pass and washes out the day. `LARP_SOFT_RT=1` instead keeps each program's BVH walk and traces it on the shader cores — the real lighting, at a large cost. Pair it with 1280x720 FSR performance, an empty `LARP_SHADER_REPLACE` folder and a cleared `cache\shaders`.
 
 ### Native DLSS Frame Generation on RTX 20/30/40/50 (Built-in MFG-Unlocker)
 

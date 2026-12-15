@@ -1,3 +1,40 @@
+## 0.9.0 - Upstream VODKA v0.7.5
+
+- **Rebased on upstream VODKA v0.7.5** (103 commits, 300 files over our
+  v0.7.0 base), with the Pascal line's features kept: the ambient stand-in,
+  the mesh corner batching, the `LARP_RT_MISS` forms, native render scale,
+  MVFG, the tuned launchers and the `D3D12\` Agility runtime.
+- **From upstream:** the 32-lane particle pairing and shadow fixes; the
+  zero-rebuild CPU, streaming and RT wave; the audio crackling/mixer fix;
+  scoped copy barriers; the rain `VirtualQuery` cache and opt-in Rain Fix;
+  adaptive mip-limit streaming; and the Reflex 2 Frame Warp predictor
+  improvements (the upstream NVIDIA path remains opt-in; the layer's own
+  MVFG is unchanged).
+- **Our launcher stays English-only.** Upstream's launcher UI rework is not
+  taken; runtime changes are.
+- **Rain Fix on by default**, and the tuned launcher now uses FSR native 1.0,
+  MVFG 3x, automatic input prompts and draws all far shadow cascades. The old
+  far-cascade skip left stale cells in the shadow atlas, which read as hard
+  dark rectangles (issue #37) and as rain/specular sparkle at night; the rain
+  override also removes the broken rain particles seen at night.
+- **No more reflection ghosting.** The indirect-light stand-in's specular
+  reflection estimate (`LARP_AMBIENT_SPECULAR`) draws large black ghost
+  silhouettes behind moving objects and sparkles on wet ground at night. It is
+  now off (`specular=0` in `ambient-live.txt` and in the launcher); the title's
+  own screen-space reflections remain.
+- **Warm pipeline cache works with `LARP_KEEP_GRAPHICS_PIPELINES=1` again.**
+  The merge had kept `!retain` in `warming`, so every launch rebuilt ~95k
+  pipelines. Runtime-only knobs (frame generation, HUDless, turn reset, turn
+  limit, shadow-mesh skip, leave-out, ambient tuning) no longer change the
+  cache identity, so changing them in F10 does not trigger a rebuild.
+- **GTX10 launcher fix:** an explicit `LARP_SKIP_SHADOW_MESH=0` is no longer
+  overwritten by the saved `GTX10_OMBRES=far` config; the saved config now
+  uses `0` too.
+- **Tests:** the workspace suite is green. The upstream v0.7.2 golden-hash
+  guard is ignored because this fork's translator and replacements
+  intentionally differ, and one hardware ray-query test is ignored while the
+  game holds the D3D12 device.
+
 ## 0.8.2 - A benchmark mode
 
 - **Benchmark mode**: `scripts/bench.ps1` reads a repeatable window from the

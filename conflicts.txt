@@ -1,0 +1,2650 @@
+===== crates/larp-core/src/logging.rs =====
+---- block at line 69 ----
+OURS: <<<<<<< HEAD
+    let filter = filter(
+        std::env::var("LARP_LOG").ok(),
+        std::env::var("RUST_LOG").ok(),
+    );
+    let _ = tracing_subscriber::registry()
+BASE: ||||||| ad61e457
+    let filter = std::env::var("LARP_LOG")
+        .or_else(|_| std::env::var("RUST_LOG"))
+        .ok()
+        .and_then(|v| EnvFilter::try_new(v).ok())
+        .unwrap_or_else(|| EnvFilter::new(DEFAULT));
+    let _ = tracing_subscriber::registry()
+THEIRS: =======
+    let filter = std::env::var("LARP_LOG")
+        .or_else(|_| std::env::var("RUST_LOG"))
+        .ok()
+        .and_then(|v| EnvFilter::try_new(v).ok())
+        .unwrap_or_else(|| EnvFilter::new(DEFAULT));
+    let path = std::env::var_os("LARP_LOG_FILE");
+    let _ = subscriber(filter, path.as_deref().map(Path::new)).try_init();
+}
+
+fn open_log(path: &Path) -> anyhow::Result<File> {
+    anyhow::ensure!(path.is_absolute(), "expected an absolute log path");
+    crate::ensure_outside_repo(path)?;
+    Ok(File::create(path)?)
+}
+
+fn subscriber(filter: EnvFilter, path: Option<&Path>) -> impl tracing::Subscriber + Send + Sync {
+    // Proton can lose stderr. Keep both outputs under the same level and target filters.
+    let file_layer =
+        path.filter(|path| !path.as_os_str().is_empty())
+            .and_then(|path| match open_log(path) {
+                Ok(file) => Some(
+                    tracing_subscriber::fmt::layer()
+                        .with_ansi(false)
+                        .with_writer(Mutex::new(file)),
+                ),
+                Err(error) => {
+                    eprintln!("logging: cannot open {path:?}: {error}, continuing with stderr");
+                    None
+                }
+            });
+    tracing_subscriber::registry()
+END: >>>>>>> upstream/main
+===== crates/larp-formats/src/texture.rs =====
+---- block at line 558 ----
+OURS: <<<<<<< HEAD
+            slice_size = u64::from(mips[0].pitch) * u64::from(mips[0].rows) * bpe * u64::from(d.samples);
+BASE: ||||||| ad61e457
+            slice_size = u64::from(mips[0].pitch)
+                * u64::from(mips[0].rows)
+                * if thick { u64::from(slices) } else { 1 }
+                * bpe
+                * u64::from(d.samples);
+THEIRS: =======
+            slice_size = u64::from(mips[0].pitch)
+                * u64::from(mips[0].rows)
+                * slab_depth
+                * bpe
+                * u64::from(d.samples);
+END: >>>>>>> upstream/main
+---- block at line 607 ----
+OURS: <<<<<<< HEAD
+                // IsInMipTail: width, height and mip count only, also for
+                // thick layouts (a deep tail mip spans several slabs).
+BASE: ||||||| ad61e457
+                let depth = mip_depth(i);
+                if w <= fixed[0]
+                    && h <= fixed[1]
+                    && (!thick || depth <= fixed[2])
+                    && d.mips - i <= max_in_tail
+                {
+THEIRS: =======
+                // IsInMipTail permits deep mips to span several slabs.
+END: >>>>>>> upstream/main
+---- block at line 628 ----
+OURS: <<<<<<< HEAD
+                let one = u64::from(pitch) * u64::from(rows) * bpe;
+                slice_size += one;
+                // mipSliceSize: one slab of this mip.
+                sizes[i as usize] = one * u64::from(block[2]);
+BASE: ||||||| ad61e457
+                let depth = depth.next_multiple_of(block[2]);
+                let mip_bytes = u64::from(pitch) * u64::from(rows) * u64::from(depth) * bpe;
+                slice_size += mip_bytes;
+                sizes[i as usize] = mip_bytes;
+THEIRS: =======
+                let mip_bytes = u64::from(pitch) * u64::from(rows) * slab_depth * bpe;
+                slice_size += mip_bytes;
+                sizes[i as usize] = mip_bytes;
+END: >>>>>>> upstream/main
+---- block at line 721 ----
+OURS: <<<<<<< HEAD
+        // Thick layouts store each depth slab's whole chain together
+        // (addrlib: `sliceSize * blockSlices` per slab, larp #3845/#4123).
+        // `Mip::offset` is addrlib's `macroBlockOffset`; the mip-major
+        // `ADDR2_MIP_INFO::offset` is not used for addressing.
+        let slice_size = slice_size * u64::from(block[2]);
+        let slices = slices / block[2];
+BASE: ||||||| ad61e457
+        // Thick 3D stores all slabs of each mip together in one volume.
+        let slices = if thick { 1 } else { slices };
+THEIRS: =======
+END: >>>>>>> upstream/main
+---- block at line 769 ----
+OURS: <<<<<<< HEAD
+    /// The stride between whole slice chains: array slices, or the depth
+    /// slabs of a thick layout (each holds the whole mip chain).
+    fn slice_stride(&self, _m: &Mip) -> u64 {
+        self.slice_size
+    }
+
+BASE: ||||||| ad61e457
+    /// The stride between a mip's depth slabs or between whole slice chains.
+    fn slice_stride(&self, m: &Mip) -> u64 {
+        if self.thick {
+            u64::from(m.pitch)
+                * u64::from(m.rows)
+                * u64::from(self.block[2])
+                * u64::from(self.desc.element_bytes)
+        } else {
+            self.slice_size
+        }
+    }
+
+THEIRS: =======
+END: >>>>>>> upstream/main
+---- block at line 2091 ----
+OURS: <<<<<<< HEAD
+    /// A thick 3D RGBA8 `SW_64KB_S` volume; `mips` 0 is the full chain.
+    fn thick_rgba8(width: u32, height: u32, depth: u32, mips: u32) -> Layout {
+        let tex = Texture::new(&TextureDesc {
+            dimension: Dimension::Tex3d,
+            width,
+            height,
+            depth_or_array: depth,
+            mips,
+            format: 28,
+            samples: 1,
+            swizzle: Swizzle(9),
+        })
+        .unwrap();
+        let l = tex.planes[0].layout.clone();
+        assert!(l.thick);
+        assert_eq!(l.block, [32, 32, 16]);
+        l
+BASE: ||||||| ad61e457
+    #[test]
+    fn thick_3d_mips_pack_whole_slabs_in_order() {
+        let d = desc(Dimension::Tex3d, [128, 128, 64], 8, 4, 1, Swizzle::SW_64KB_S);
+        let layout = Layout::new(&d).unwrap();
+        assert_eq!(layout.block, [32, 32, 16]);
+        assert_eq!(layout.slices, 1);
+        assert_eq!(layout.first_tail_mip, 3);
+        assert_eq!(layout.mips[2].offset, 64 * 1024);
+        assert_eq!(layout.mips[1].offset, 128 * 1024);
+        assert_eq!(layout.mips[0].offset, 640 * 1024);
+        assert_eq!(layout.size, 4736 * 1024);
+        assert_eq!(layout.offset(0, 0, 0, 16).unwrap(), 1664 * 1024);
+        assert_eq!(layout.offset(1, 0, 0, 16).unwrap(), 384 * 1024);
+        for mip in layout.first_tail_mip..d.mips {
+            let tail = layout.mips[mip as usize].tail.unwrap();
+            assert_eq!(layout.offset(mip, 0, 0, 0).unwrap(), u64::from(tail.offset));
+        }
+        verify_layout(d, 0);
+THEIRS: =======
+    #[test]
+    fn thick_3d_slabs_repeat_the_whole_mip_chain() {
+        let d = desc(Dimension::Tex3d, [128, 128, 64], 8, 4, 1, Swizzle::SW_64KB_S);
+        let layout = Layout::new(&d).unwrap();
+        assert_eq!(layout.block, [32, 32, 16]);
+        assert_eq!(layout.slices, 4);
+        assert_eq!(layout.first_tail_mip, 3);
+        assert_eq!(layout.mips[2].offset, 64 * 1024);
+        assert_eq!(layout.mips[1].offset, 128 * 1024);
+        assert_eq!(layout.mips[0].offset, 384 * 1024);
+        assert_eq!(layout.slice_size, 1408 * 1024);
+        assert_eq!(layout.size, 4 * 1408 * 1024);
+        assert_eq!(layout.offset(0, 0, 0, 16).unwrap(), 1792 * 1024);
+        assert_eq!(layout.offset(1, 0, 0, 16).unwrap(), 1536 * 1024);
+        for mip in layout.first_tail_mip..d.mips {
+            let tail = layout.mips[mip as usize].tail.unwrap();
+            assert_eq!(layout.offset(mip, 0, 0, 0).unwrap(), u64::from(tail.offset));
+        }
+        verify_layout(d, 0);
+END: >>>>>>> upstream/main
+---- block at line 2174 ----
+OURS: <<<<<<< HEAD
+    fn thick_3d_slabs_repeat_the_whole_chain_like_addrlib() {
+        // #3845 (clouds): 64x64x32 has two 16-slice slabs. addrlib
+        // (Gfx10Lib::ComputeSurfaceAddrFromCoordMacroTiled) places slab `s`
+        // at `s * sliceSize * blockSlices + macroBlockOffset`, where
+        // sliceSize is one depth slice of the whole chain: 16 KiB (mip 0)
+        // + 4 KiB (mip 1) + 64 KiB / 16 (tail) = 0x6000.
+        let l = thick_rgba8(64, 64, 32, 0);
+        assert_eq!(l.first_tail_mip, 2);
+        assert_eq!(l.slices, 2);
+        assert_eq!(l.slice_size, 0x60000);
+        assert_eq!(l.size, 0xC0000);
+        // macroBlockOffset: the tail block, then one slab of each mip.
+        assert_eq!(l.mips[1].offset, 0x10000);
+        assert_eq!(l.mips[0].offset, 0x20000);
+        // Slab 1 of mip 0 lies one whole chain further, not right after
+        // slab 0 of mip 0 (0x60000, as #1436 packed it).
+        assert_eq!(l.offset(0, 0, 0, 0).unwrap(), 0x20000);
+        assert_eq!(l.offset(0, 0, 0, 16).unwrap(), 0x80000);
+        assert_eq!(l.offset(1, 0, 0, 0).unwrap(), 0x10000);
+        let tail = l.mips[2].tail.unwrap();
+        assert_eq!(l.offset(2, 0, 0, 0).unwrap(), u64::from(tail.offset));
+    }
+BASE: ||||||| ad61e457
+    fn thick_3d_tail_waits_for_depth_to_fit() {
+        let d = desc(Dimension::Tex3d, [16, 16, 64], 7, 4, 1, Swizzle::SW_64KB_S);
+        let layout = Layout::new(&d).unwrap();
+        assert_eq!(layout.first_tail_mip, 2);
+        assert!(layout.mips[0..2].iter().all(|m| m.tail.is_none()));
+        assert!(layout.mips[2..].iter().all(|m| m.tail.is_some()));
+THEIRS: =======
+    fn thick_3d_full_chain_matches_gfx10_slab_addresses() {
+        // larpcity/larp#3845. Per 16-slice slab, addrlib places one 64 KiB
+        // tail block, one block of mip 1 and four blocks of mip 0.
+        let tex = Texture::new(&texture(Dimension::Tex3d, [64, 64, 32], 0, 28)).unwrap();
+        let layout = &tex.planes[0].layout;
+        assert_eq!(layout.block, [32, 32, 16]);
+        assert_eq!(layout.first_tail_mip, 2);
+        assert_eq!(layout.slices, 2);
+        assert_eq!(layout.slice_size, 0x60000);
+        assert_eq!(tex.size, 0xc0000);
+        assert_eq!(layout.bytes_from(1), 0xc0000);
+        assert_eq!(layout.offset(2, 0, 0, 0).unwrap(), 0x8000);
+        assert_eq!(layout.offset(1, 0, 0, 0).unwrap(), 0x10000);
+        assert_eq!(layout.offset(0, 0, 0, 0).unwrap(), 0x20000);
+        check_second_slab_rgba8(layout, 0x80000);
+    }
+
+    #[test]
+    fn thick_3d_deep_tail_repeats_in_every_slab() {
+        let d = desc(Dimension::Tex3d, [16, 16, 64], 7, 4, 1, Swizzle::SW_64KB_S);
+        let layout = Layout::new(&d).unwrap();
+        assert_eq!(layout.first_tail_mip, 0);
+        assert!(layout.mips.iter().all(|m| m.tail.is_some()));
+        assert_eq!(layout.slices, 4);
+        assert_eq!(layout.slice_size, 0x10000);
+        assert_eq!(layout.size, 0x40000);
+        // GFX10 SW_64K_S3 places the first tail mip at x=16 (address bit 15).
+        check_second_slab_rgba8(&layout, 0x18000);
+        assert_eq!(layout.offset(0, 0, 0, 48).unwrap(), 0x38000);
+        verify_layout(d, 0);
+END: >>>>>>> upstream/main
+===== crates/larp-game/src/settings.rs =====
+---- block at line 539 ----
+OURS: <<<<<<< HEAD
+        key: "exposure",
+        page: Page::Picture,
+        label: "Exposure (EV)",
+        about: "Live brightness offset in EV for the finished picture (-2.0 to +2.0 EV). Works immediately without restarting.",
+        target: Target::Exposure,
+        choices: &[
+            c("-2.0", -2.0),
+            c("-1.5", -1.5),
+            c("-1.0", -1.0),
+            c("-0.75", -0.75),
+            c("-0.5", -0.5),
+            c("-0.25", -0.25),
+            c("0.0", 0.0),
+            c("+0.25", 0.25),
+            c("+0.5", 0.5),
+            c("+0.75", 0.75),
+            c("+1.0", 1.0),
+            c("+1.5", 1.5),
+            c("+2.0", 2.0),
+        ],
+        when: When::Now,
+        env: Some("LARP_EXPOSURE"),
+BASE: ||||||| ad61e457
+THEIRS: =======
+        key: "neural_rendering",
+        page: Page::Picture,
+        label: "Neural Rendering (DLSS 5)",
+        about: "Off by default. Native Windows + upscaler. Get Runtimes in System. RTX 50 uses NVIDIA-signed NGX. RTX 20/30/40 uses hash-pinned openNR.",
+        target: Target::NeuralRendering,
+        choices: &[c("off", 0.0), c("on", 1.0)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "neural_rendering_scale",
+        page: Page::Picture,
+        label: "Neural Rendering resolution",
+        about: "Sets the model resolution. Lower settings reduce GPU work and fine detail. The display resolution stays the same.",
+        target: Target::NeuralRenderingScale,
+        choices: &[c("100%", 1.0), c("75%", 0.75), c("50%", 0.5), c("25%", 0.25)],
+        when: When::Now,
+        env: None,
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/copyback/buffers.rs =====
+---- block at line 865 ----
+OURS: <<<<<<< HEAD
+    fn tex_desc(dimension: D3D12_RESOURCE_DIMENSION, mips: u16, depth_or_array: u16) -> D3D12_RESOURCE_DESC {
+        D3D12_RESOURCE_DESC {
+            Dimension: dimension,
+            MipLevels: mips,
+            DepthOrArraySize: depth_or_array,
+            ..Default::default()
+        }
+    }
+
+    fn placed_footprint(row_pitch: u32, depth: u32) -> D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
+        D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
+            Offset: 0,
+            Footprint: D3D12_SUBRESOURCE_FOOTPRINT {
+                RowPitch: row_pitch,
+                Depth: depth,
+                ..Default::default()
+            },
+        }
+    }
+
+    #[test]
+    fn item_subresource_maps_in_bounds_1d_2d_and_3d_textures() {
+        let tex2d = tex_desc(D3D12_RESOURCE_DIMENSION_TEXTURE2D, 4, 3);
+        assert_eq!(item_subresource(&tex2d, 0, 0), Some(0));
+        assert_eq!(item_subresource(&tex2d, 3, 0), Some(3));
+        assert_eq!(item_subresource(&tex2d, 0, 1), Some(4));
+        assert_eq!(item_subresource(&tex2d, 2, 2), Some(10));
+        assert_eq!(item_subresource(&tex2d, 3, 2), Some(11));
+
+        let tex1d = tex_desc(D3D12_RESOURCE_DIMENSION_TEXTURE1D, 2, 2);
+        assert_eq!(item_subresource(&tex1d, 1, 1), Some(3));
+
+        let tex3d = tex_desc(D3D12_RESOURCE_DIMENSION_TEXTURE3D, 5, 64);
+        assert_eq!(item_subresource(&tex3d, 0, 0), Some(0));
+        assert_eq!(item_subresource(&tex3d, 4, 0), Some(4));
+
+        // Zero mip/array counts normalize to 1 as GetDesc() guarantees >= 1 on live resources.
+        let minimal = tex_desc(D3D12_RESOURCE_DIMENSION_TEXTURE2D, 0, 0);
+        assert_eq!(item_subresource(&minimal, 0, 0), Some(0));
+        assert_eq!(item_subresource(&minimal, 1, 0), None);
+        assert_eq!(item_subresource(&minimal, 0, 1), None);
+    }
+
+    #[test]
+    fn item_subresource_rejects_aliasing_oob_overflow_and_non_textures() {
+        // Previously, `level + slice * mips` silently mapped (level=5, slice=0) onto
+        // subresource 5 == (level=1, slice=1) for a 4-mip, 2-slice texture array.
+        let array = tex_desc(D3D12_RESOURCE_DIMENSION_TEXTURE2D, 4, 2);
+        assert_eq!(item_subresource(&array, 4, 0), None);
+        assert_eq!(item_subresource(&array, 5, 0), None);
+        assert_eq!(item_subresource(&array, 0, 2), None);
+        assert_eq!(item_subresource(&array, 3, 2), None);
+
+        // Overflowing inputs that previously panicked in debug or wrapped to a valid
+        // subresource in release (`0x4000_0000u32.wrapping_mul(4).wrapping_add(1) == 1`).
+        assert_eq!(item_subresource(&array, 1, 0x4000_0000), None);
+        assert_eq!(item_subresource(&array, u32::MAX, 1), None);
+        assert_eq!(item_subresource(&array, 0, u32::MAX), None);
+
+        // 3D texture rejects out-of-range mip levels.
+        let vol = tex_desc(D3D12_RESOURCE_DIMENSION_TEXTURE3D, 3, 16);
+        assert_eq!(item_subresource(&vol, 3, 0), None);
+        assert_eq!(item_subresource(&vol, u32::MAX, 0), None);
+
+        // Non-texture dimensions are rejected.
+        let buf = tex_desc(D3D12_RESOURCE_DIMENSION_BUFFER, 1, 1);
+        assert_eq!(item_subresource(&buf, 0, 0), None);
+        let unknown = tex_desc(D3D12_RESOURCE_DIMENSION_UNKNOWN, 1, 1);
+        assert_eq!(item_subresource(&unknown, 0, 0), None);
+    }
+
+    #[test]
+    fn footprint_bytes_rejects_d3d12_failure_sentinels_zeros_and_overflow() {
+        // D3D12 GetCopyableFootprints writes UINT_MAX/UINT64_MAX into every output on error.
+        let failed = D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
+            Offset: u64::MAX,
+            Footprint: D3D12_SUBRESOURCE_FOOTPRINT {
+                Width: u32::MAX,
+                Height: u32::MAX,
+                Depth: u32::MAX,
+                RowPitch: u32::MAX,
+                ..Default::default()
+            },
+        };
+        assert_eq!(footprint_bytes(&failed, u32::MAX, u64::MAX), None);
+
+        // Individual error sentinels and zeroed fields must each be rejected.
+        let valid = placed_footprint(512, 1);
+        assert_eq!(footprint_bytes(&valid, 4, 0), None);
+        assert_eq!(footprint_bytes(&valid, 4, u64::MAX), None);
+        assert_eq!(footprint_bytes(&valid, 0, 2048), None);
+        assert_eq!(footprint_bytes(&valid, u32::MAX, 2048), None);
+        assert_eq!(footprint_bytes(&placed_footprint(0, 1), 4, 2048), None);
+        assert_eq!(footprint_bytes(&placed_footprint(u32::MAX, 1), 4, 2048), None);
+        assert_eq!(footprint_bytes(&placed_footprint(512, u32::MAX), 4, 2048), None);
+
+        let mut bad_offset = valid;
+        bad_offset.Offset = u64::MAX;
+        assert_eq!(footprint_bytes(&bad_offset, 4, 2048), None);
+
+        // Product overflowing u64 or exceeding isize::MAX must be rejected.
+        let huge = placed_footprint(0xFFFF_FF00, 1024);
+        assert_eq!(footprint_bytes(&huge, 0x1000_0000, 1024), None);
+    }
+
+    #[test]
+    fn footprint_bytes_computes_whole_padded_2d_and_3d_sizes() {
+        // Whole-row padding exceeds D3D12's tight last-row `total`.
+        let fp2d = placed_footprint(512, 1);
+        assert_eq!(footprint_bytes(&fp2d, 4, 512 * 3 + 64), Some(2048));
+        // If total is larger than padded, total is preserved.
+        assert_eq!(footprint_bytes(&fp2d, 4, 4096), Some(4096));
+        // Zero depth normalizes to 1 slice.
+        assert_eq!(footprint_bytes(&placed_footprint(256, 0), 8, 256 * 7 + 16), Some(2048));
+        // 3D subresource scales by depth.
+        let fp3d = placed_footprint(256, 6);
+        assert_eq!(footprint_bytes(&fp3d, 4, 256 * (4 * 6 - 1) + 64), Some(256 * 4 * 6));
+    }
+
+    #[test]
+    fn apply_item_pitch_accepts_valid_pitch_and_preserves_host_pitch_on_rejection() {
+        let mut fp = placed_footprint(512, 2);
+        let rows = 4;
+        let total = 512 * 7 + 64;
+
+        // Valid 256-byte aligned pitch >= host RowPitch updates RowPitch and size.
+        assert_eq!(apply_item_pitch(&mut fp, rows, total, 1024), Some(1024 * 4 * 2));
+        assert_eq!(fp.Footprint.RowPitch, 1024);
+
+        // Smaller or unaligned pitches are rejected and leave RowPitch untouched.
+        assert_eq!(apply_item_pitch(&mut fp, rows, total, 512), None);
+        assert_eq!(fp.Footprint.RowPitch, 1024);
+        assert_eq!(apply_item_pitch(&mut fp, rows, total, 1024 + 128), None);
+        assert_eq!(fp.Footprint.RowPitch, 1024);
+
+        // An aligned pitch that would overflow the buffer byte size is rejected
+        // without corrupting `footprint.Footprint.RowPitch`.
+        let mut huge_fp = placed_footprint(256, 1024);
+        assert_eq!(apply_item_pitch(&mut huge_fp, 0x1000_0000, 1024, 0xFFFF_FF00), None);
+        assert_eq!(huge_fp.Footprint.RowPitch, 256);
+BASE: ||||||| ad61e457
+THEIRS: =======
+    #[test]
+    fn readback_includes_owed_copies_and_only_buffered_writes() {
+        let buffered = HashMap::from([(7, ())]);
+        // A first copy or a retry is due even with no writes in this call.
+        assert!(copies_written(&[], &buffered, true));
+        assert!(copies_written(&[2, 3], &buffered, true));
+        assert!(copies_written(&[2, 7], &buffered, false));
+        assert!(!copies_written(&[2, 3], &buffered, false));
+        assert!(!copies_written(&[], &buffered, false));
+        assert!(!copies_written(&[7], &HashMap::<usize, ()>::new(), false));
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/dlssfg.rs =====
+---- block at line 1911 ----
+OURS: <<<<<<< HEAD
+    p.retire(Box::new((pictures.clone(), inputs.copies.clone(), feature.clone(), hudless)));
+BASE: ||||||| ad61e457
+    p.retire(Box::new((pictures.clone(), inputs.copies.clone(), feature.clone())));
+THEIRS: =======
+    p.retire(Box::new((pictures.clone(), inputs.copies.clone(), feature.clone())));
+    // NR can release its output on the very next present. Its own fence
+    // covers evaluation, while this list has a later, independent fence.
+    if shown.rest().is_some() {
+        p.retire(Box::new(shown.texture.clone()));
+    }
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/draw.rs =====
+---- block at line 3965 ----
+OURS: <<<<<<< HEAD
+/// The scratch (or vertex-range) size `rects * factor * stride`, refusing
+/// overflow instead of wrapping: a wrapped size would hand the GPU a tiny
+/// buffer for a huge draw.
+fn rects_scratch_len(rects: u64, factor: u64, stride: u64) -> Option<u64> {
+    rects.checked_mul(factor)?.checked_mul(stride)
+}
+
+/// The stand-in's counts (larp port): the resolve's direct and indirect
+/// dispatches, the stand-ins recorded after them and those that found no
+/// image; logged every 5 s.
+static AMBIENT_COUNTS: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+
+fn ambient_count(which: usize) {
+    AMBIENT_COUNTS[which].fetch_add(1, Ordering::Relaxed);
+    static LAST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    let now = std::time::Instant::now();
+    match *last {
+        Some(at) if now.duration_since(at).as_secs() < 5 => {}
+        Some(_) => {
+            *last = Some(now);
+            let [direct, indirect, ran, failed] = [0, 1, 2, 3].map(|i| AMBIENT_COUNTS[i].swap(0, Ordering::Relaxed));
+            tracing::info!(direct, indirect, ran, failed, "stand-in: the resolve's dispatches over 5 s");
+        }
+        None => *last = Some(now),
+    }
+BASE: ||||||| ad61e457
+THEIRS: =======
+/// Resolve before taking a dynamic slot. A refused upload leaves the
+/// entry vacant, while an ordinary missing or read-only copy gets a null.
+#[inline]
+fn root_uav_slot(
+    slots: &mut crate::host::FastMap<(usize, u64, u64), RootSlot>,
+    heap: usize,
+    address: Option<u64>,
+    find: impl FnOnce(u64) -> Lookup<std::sync::Arc<crate::shadow::Shadow>>,
+    make: impl FnOnce(Option<(u64, &crate::shadow::Shadow)>) -> Option<u32>,
+) -> Option<&RootSlot> {
+    let vacant = match slots.entry((heap, address.unwrap_or(0), 0)) {
+        HashEntry::Occupied(slot) => return Some(slot.into_mut()),
+        HashEntry::Vacant(slot) => slot,
+    };
+    let copy = match address {
+        Some(a) => find(a).ok()?,
+        None => None,
+    };
+    #[cfg(feature = "diagnostics")]
+    let had_copy = copy.is_some();
+    let shadow = copy.filter(|s| {
+        let flags = s.host_shape().1;
+        if flags.0 & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS.0 == 0 {
+            once!("root UAV: of a buffer whose host copy shaders cannot write");
+            return false;
+        }
+        true
+    });
+    let index = make(address.zip(shadow.as_deref()))?;
+    #[cfg(feature = "diagnostics")]
+    if address.is_some() && shadow.is_none() {
+        use crate::descriptor::host::buffer_null as w;
+        crate::nullviews::path(crate::nullviews::PATH_ROOT);
+        crate::nullviews::made_null(if had_copy { w::NOT_WRITABLE } else { w::NO_COPY });
+    }
+    Some(vacant.insert((index, shadow)))
+END: >>>>>>> upstream/main
+---- block at line 4197 ----
+OURS: <<<<<<< HEAD
+            corner,
+BASE: ||||||| ad61e457
+THEIRS: =======
+            cbv_cache_key,
+            cbv_gpu_cache,
+            srv_cache_key,
+            srv_gpu_cache,
+            fed_srv_pad_cache,
+            srv_pad_gpu_key,
+            srv_pad_gpu_cache,
+            fed_pad_gpu_cache,
+            fed_table_srv_cache,
+            table_srv_cache_key,
+            table_srv_slot_cache,
+            null_shape_slots,
+            bundle_cache,
+            bundle_slots,
+            bundle_scratch,
+            promoted_stage_cache,
+END: >>>>>>> upstream/main
+---- block at line 4303 ----
+OURS: <<<<<<< HEAD
+        *corner = None;
+    }
+
+    /// The title's list may write buffers from here on, or waits for
+    /// earlier writes (a copy, a barrier, a pipeline sync, a dispatch, a
+    /// draw that stores): the open batch of corner records ends, and the
+    /// next indirect mesh draw opens one whose pass reads its records after
+    /// all of that.
+    pub(crate) fn corner_close(&mut self) {
+        self.corner = None;
+    }
+
+    /// As [`State::corner_close`] if the bound pipeline's shaders can store
+    /// to buffers (asked only while a batch is open).
+    fn corner_close_if_stores(&mut self) {
+        if self.corner.is_some()
+            && crate::pipeline::host_pipeline(self.pipeline as This).is_none_or(|p| {
+                p.stages.iter().any(|stage| {
+                    let t = stage.translated();
+                    t.stores || t.stores_by_address
+                })
+            })
+        {
+            self.corner = None;
+        }
+    }
+
+    /// Where the draw record of the mesh record at `offset` of the host
+    /// copy `args`, drawn as `vertices` vertices a group, is once converted
+    /// (`crate::meshemu::Batch`): the buffer, the offset, and whether the
+    /// pass of a new batch was recorded for it (it bound its own compute
+    /// pipeline). `None` if it cannot be converted.
+    fn corner_place(
+        &mut self,
+        list: &HostList,
+        args: &std::sync::Arc<crate::shadow::Shadow>,
+        offset: u64,
+        vertices: u32,
+    ) -> Option<(ID3D12Resource, u64, bool)> {
+        // Another host list (a part after a cut, or this one after its
+        // reset): the batch's table and places are the other one's.
+        const CORNER_USE: usize = usize::MAX - 0x79;
+        if list.first_use(CORNER_USE) {
+            self.corner = None;
+        }
+        if let Some(b) = &mut self.corner
+            && let Some(at) = b.place(args.id(), offset, vertices)
+        {
+            return Some((b.scratch.clone(), at, false));
+        }
+        self.corner = None;
+        let mut b = crate::meshemu::Batch::open(list, args)?;
+        self.host_pipeline = 0;
+        self.host_roots[1] = 0;
+        let at = b.place(args.id(), offset, vertices);
+        let scratch = b.scratch.clone();
+        self.corner = Some(b);
+        Some((scratch, at?, true))
+BASE: ||||||| ad61e457
+THEIRS: =======
+        *cbv_cache_key = Default::default();
+        cbv_gpu_cache.clear();
+        *srv_cache_key = (0, 0, 0, 0);
+        srv_gpu_cache.clear();
+        fed_srv_pad_cache.clear();
+        *srv_pad_gpu_key = (0, 0, 0, 0, 0);
+        srv_pad_gpu_cache.clear();
+        fed_pad_gpu_cache.clear();
+        fed_table_srv_cache.clear();
+        *table_srv_cache_key = Default::default();
+        table_srv_slot_cache.clear();
+        null_shape_slots.clear();
+        bundle_cache.clear();
+        *bundle_slots = SingleSlots::default();
+        bundle_scratch.clear();
+        promoted_stage_cache.invalidate();
+END: >>>>>>> upstream/main
+---- block at line 11249 ----
+OURS: <<<<<<< HEAD
+        if kind == DISPATCH && self.sky_miss_left_out(p) {
+            once!("reflections' miss program left out for opaque and transparent surfaces (raymiss=1 in LARP_AMBIENT_LIVE runs it)");
+            return false;
+        }
+        let len = u64::from(stride) * u64::from(max.max(1));
+BASE: ||||||| ad61e457
+        let len = u64::from(stride) * u64::from(max.max(1));
+THEIRS: =======
+        let (arguments, len, count) = (records.address, records.bytes, records.counter);
+END: >>>>>>> upstream/main
+---- block at line 11274 ----
+OURS: <<<<<<< HEAD
+        if kind == MESH && self.far_shadow_mesh() {
+            return true;
+        }
+BASE: ||||||| ad61e457
+THEIRS: =======
+        // Keep the refresh, bounds checks, capture and dispatch on the same record.
+        let water = if kind == DISPATCH && max == 1 && count.is_none() {
+            self.water_arguments(p, &records, args.span())
+        } else {
+            None
+        };
+        let arguments = water.as_ref().map_or(arguments, |r| r.address);
+END: >>>>>>> upstream/main
+---- block at line 11289 ----
+OURS: <<<<<<< HEAD
+        // What may write arguments ends the open batch of corner records.
+        if kind == DISPATCH {
+            self.corner = None;
+        } else {
+            self.corner_close_if_stores();
+        }
+        // A mesh record whose pipeline the mesh shader patch draws as corners
+        // (`crate::meshemu`): converted on the card with the others of its
+        // batch into a draw record, and executed with a draw signature while
+        // the mesh pipeline is bound, where the patch puts its corner
+        // pipeline: one step on the card, not three (ported from AMRIATO).
+        if kind == MESH && max == 1 && count.is_none() {
+            let vertices = crate::meshemu::corner(&p.pso);
+            if vertices != 0
+                && let Some(draw) = host_signature_cloned(DRAW, crate::meshemu::SLOT)
+            {
+                args.refresh(list, arguments, len, Ask::sized(Who::Indirect, len));
+                if let Some((scratch, at, _opened)) = self.corner_place(list, &args, offset, vertices) {
+                    if !self.prepare_for(list, false, true) {
+                        why("prepare failed");
+                        return false;
+                    }
+                    #[cfg(not(feature = "diagnostics"))]
+                    list.note_program(|| self.program_text("indirect corner"));
+                    // SAFETY: an open list with everything set; the scratch
+                    // buffer is the list's, the signature cached.
+                    unsafe { list.list.ExecuteIndirect(&draw, 1, &scratch, at, None, 0) };
+                    crate::meshemu::DRAWN.fetch_add(1, Ordering::Relaxed);
+                    inc_drawn();
+                    return true;
+                }
+            }
+BASE: ||||||| ad61e457
+THEIRS: =======
+        if !crate::indirect::aligned_offsets(offset, counter.as_ref().map(|(s, at)| s.offset(*at))) {
+            setup_failed("unaligned host argument or count offset");
+            return false;
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/fillclose.rs =====
+---- block at line 153 ----
+OURS: <<<<<<< HEAD
+        {
+            let started = std::time::Instant::now();
+            for &(dst, src, len) in &self.fills {
+                // Its source in place where views the runtime mapped show it
+                // (`crate::safecopy::read`), as the step at submission reads it.
+                let read = crate::safecopy::step();
+                // With the check, the bytes are kept for [`Self::check`].
+BASE: ||||||| ad61e457
+        let started = std::time::Instant::now();
+        for &(dst, src, len) in &self.fills {
+            // Its source in place where views the runtime mapped show it
+            // (`crate::safecopy::read`), as the step at submission reads it.
+            let read = crate::safecopy::step();
+            // With the check, the bytes are kept for [`Self::check`].
+            #[cfg(feature = "diagnostics")]
+            {
+THEIRS: =======
+        let started = std::time::Instant::now();
+        #[cfg(feature = "diagnostics")]
+        for &(dst, src, len) in &self.fills {
+            // Its source in place where views the runtime mapped show it
+            // (`crate::safecopy::read`), as the step at submission reads it.
+            let read = crate::safecopy::step();
+            // With the check, the bytes are kept for [`Self::check`].
+            {
+END: >>>>>>> upstream/main
+---- block at line 191 ----
+OURS: <<<<<<< HEAD
+BASE: ||||||| ad61e457
+            #[cfg(not(feature = "diagnostics"))]
+            crate::host::copy_mapped(dst as *mut u8, src as *const u8, len, false);
+            #[cfg(feature = "diagnostics")]
+            crate::safecopy::count_step(crate::host::StepFrom::FillTable, read.how(), len);
+            drop(read);
+            #[cfg(feature = "diagnostics")]
+            add(if closed { at::DONE_BYTES } else { at::LEFT_BYTES }, len as u64);
+        }
+        #[cfg(feature = "diagnostics")]
+        {
+THEIRS: =======
+            crate::safecopy::count_step(crate::host::StepFrom::FillTable, read.how(), len);
+            drop(read);
+            add(if closed { at::DONE_BYTES } else { at::LEFT_BYTES }, len as u64);
+        }
+        #[cfg(feature = "diagnostics")]
+        {
+END: >>>>>>> upstream/main
+---- block at line 224 ----
+OURS: <<<<<<< HEAD
+            // Batch the global lock checks (OWNED, COMMITTED, SPANS, VIEWS) once
+            // across the bounding source span instead of acquiring 5 global locks
+            // per 256 B–4 KB fill across all recording threads.
+            let mut failed: Vec<usize> = Vec::new();
+            let batched = if let Some((min_src, span)) = source_bounds(&self.fills) {
+                if !crate::regions::touches_taken(min_src, span) {
+                    if crate::regions::in_committed_heap(min_src, span) {
+                        for (i, &(dst, src, len)) in self.fills.iter().enumerate() {
+                            if len > 0 && !crate::safecopy::copy_known(src as *const u8, dst as *mut u8, len) {
+                                failed.push(i);
+                            }
+                        }
+                        true
+                    } else if let Some(_held) = crate::watch::title_memory_reading_now(min_src, span) {
+                        if crate::titleviews::shown(min_src, span) {
+                            for (i, &(dst, src, len)) in self.fills.iter().enumerate() {
+                                if len > 0 && !crate::safecopy::copy_known(src as *const u8, dst as *mut u8, len) {
+                                    failed.push(i);
+                                }
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+            } else {
+                true
+            };
+            // `_held` (title_memory_reading_now) is dropped above before any
+            // `copy_mapped` fallback, preserving watch.rs's non-reentrant rule.
+            if !batched {
+                for &(dst, src, len) in &self.fills {
+                    crate::host::copy_mapped(dst as *mut u8, src as *const u8, len, false);
+                }
+            } else if !failed.is_empty() {
+                for i in failed {
+                    let (dst, src, len) = self.fills[i];
+                    crate::host::copy_mapped(dst as *mut u8, src as *const u8, len, false);
+                }
+            }
+BASE: ||||||| ad61e457
+        let _ = closed;
+THEIRS: =======
+            copy_fills(
+                &self.fills,
+                readable,
+                |(dst, src, len)| crate::safecopy::copy_known(src as *const u8, dst as *mut u8, len),
+                |(dst, src, len)| {
+                    crate::host::copy_mapped(dst as *mut u8, src as *const u8, len, false);
+                },
+            );
+END: >>>>>>> upstream/main
+---- block at line 369 ----
+OURS: <<<<<<< HEAD
+/// The span of title memory the sources of `fills` (`(dst, src, len)`)
+/// lie in: its start and length, from the first byte of the lowest to the
+/// end of the highest, empty fills left out. None when every fill is
+/// empty. The batched checks at the close look at it once for all the
+/// fills: a span that touches what they refuse (gaps included) sends every
+/// fill the per-fill way, as before.
+#[cfg_attr(feature = "diagnostics", allow(dead_code))]
+fn source_bounds(fills: &[(usize, usize, usize)]) -> Option<(usize, usize)> {
+    let mut min_src = usize::MAX;
+    let mut max_end = 0usize;
+    for &(_, src, len) in fills {
+        if len > 0 {
+            min_src = min_src.min(src);
+            max_end = max_end.max(src.saturating_add(len));
+        }
+    }
+    (max_end > min_src).then(|| (min_src, max_end - min_src))
+}
+
+#[cfg(test)]
+mod source_bounds_tests {
+    use super::source_bounds;
+
+    #[test]
+    fn the_span_runs_from_the_lowest_source_to_the_highest_end() {
+        assert_eq!(source_bounds(&[]), None);
+        assert_eq!(source_bounds(&[(1, 0x5000, 0), (2, 0x9000, 0)]), None);
+        assert_eq!(source_bounds(&[(1, 0x5000, 0x100)]), Some((0x5000, 0x100)));
+        // Out of order, with a gap and an empty fill outside the others.
+        assert_eq!(
+            source_bounds(&[(1, 0x8000, 0x40), (2, 0x5000, 0x100), (3, 0x1000, 0), (4, 0x6000, 0x1000)]),
+            Some((0x5000, 0x3040))
+        );
+        // A source at the top of memory does not wrap.
+        assert_eq!(source_bounds(&[(1, usize::MAX - 4, 16)]), Some((usize::MAX - 4, 4)));
+BASE: ||||||| ad61e457
+THEIRS: =======
+#[cfg(test)]
+mod tests {
+    use super::copy_fills;
+    use std::cell::{Cell, RefCell};
+
+    #[test]
+    fn batches_match_scalar_copies_even_after_a_partial_read_or_refused_span() {
+        struct Held<'a>(&'a Cell<bool>);
+        impl Drop for Held<'_> {
+            fn drop(&mut self) {
+                assert!(self.0.replace(false));
+            }
+        }
+
+        // Touching sources in reverse order, an overlap, a gap and a single
+        // fill. Overlapping destinations make out-of-order retries observable.
+        let fills = [(0, 8, 4), (2, 4, 4), (4, 10, 6), (8, 20, 3), (10, 22, 4), (13, 37, 1)];
+        let src: [u8; 40] = std::array::from_fn(|i| i as u8);
+        let mut expected = [0; 16];
+        for (dst, at, n) in fills {
+            expected[dst..dst + n].copy_from_slice(&src[at..at + n]);
+        }
+        for allow in [true, false] {
+            for fault in [None, Some(0), Some(2), Some(4), Some(8), Some(10)] {
+                let mut checks = Vec::new();
+                let held = Cell::new(false);
+                let out = RefCell::new([0; 16]);
+                let mut fallback = Vec::new();
+                copy_fills(
+                    &fills,
+                    |start, len| {
+                        checks.push((start, len));
+                        allow.then(|| {
+                            assert!(!held.replace(true));
+                            Held(&held)
+                        })
+                    },
+                    |(dst, at, n)| {
+                        assert!(held.get());
+                        let failed = fault == Some(dst);
+                        let bytes = if failed { 1 } else { n };
+                        out.borrow_mut()[dst..dst + bytes].copy_from_slice(&src[at..at + bytes]);
+                        !failed
+                    },
+                    |(dst, at, n)| {
+                        assert!(!held.get());
+                        fallback.push(dst);
+                        out.borrow_mut()[dst..dst + n].copy_from_slice(&src[at..at + n]);
+                    },
+                );
+                assert_eq!(checks, [(4, 12), (20, 6)]);
+                assert_eq!(out.into_inner(), expected);
+                assert!(!held.get());
+                if !allow {
+                    assert_eq!(fallback, [0, 2, 4, 8, 10, 13]);
+                } else if fault.is_none() {
+                    assert_eq!(fallback, [13]);
+                } else {
+                    assert_eq!(fallback.first().copied(), fault);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn empty_and_overflowing_sources_never_enter_a_batch() {
+        let fills = [
+            (0, usize::MAX - 8, 4),
+            (1, usize::MAX - 4, 8),
+            (2, 0, 0),
+            (3, usize::MAX - 4, 2),
+            (4, usize::MAX - 2, 2),
+        ];
+        let mut checks = Vec::new();
+        let mut direct = Vec::new();
+        let mut mapped = Vec::new();
+        copy_fills(
+            &fills,
+            |start, len| {
+                checks.push((start, len));
+                Some(())
+            },
+            |(dst, _, _)| {
+                direct.push(dst);
+                true
+            },
+            |(dst, _, _)| mapped.push(dst),
+        );
+        assert_eq!(checks, [(usize::MAX - 4, 4)]);
+        assert_eq!(direct, [3, 4]);
+        assert_eq!(mapped, [0, 1, 2]);
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/fsr.rs =====
+---- block at line 140 ----
+OURS: <<<<<<< HEAD
+    context: Mutex<ffx::Context>,
+    /// The sizes the context was made for: a dispatch past them is not
+    /// passed to the runtime ([`valid_dispatch`]).
+    max_render: [u32; 2],
+    max_upscale: [u32; 2],
+BASE: ||||||| ad61e457
+    context: Mutex<ffx::Context>,
+THEIRS: =======
+    context: Mutex<Upscaler>,
+}
+
+// Only a successful dispatch can consume a pending reset. Keep it per
+// context and order it with dispatch under the existing runtime lock.
+struct Upscaler {
+    handle: ffx::Context,
+    gap: bool,
+}
+
+impl Upscaler {
+    fn record(&mut self, requested: bool, dispatch: impl FnOnce(&mut ffx::Context, bool) -> u32) -> (u32, bool) {
+        let reset = requested || self.gap;
+        let result = dispatch(&mut self.handle, reset);
+        self.gap = result != ffx::OK;
+        (result, reset)
+    }
+}
+
+impl Runtime {
+    fn missed(&self) {
+        self.context.lock().unwrap_or_else(|e| e.into_inner()).gap = true;
+    }
+END: >>>>>>> upstream/main
+---- block at line 308 ----
+OURS: <<<<<<< HEAD
+    let runtime = Runtime { context: Mutex::new(context), max_render: title.max_render, max_upscale: title.max_upscale };
+    (Context { runtime: Some(Arc::new(runtime)) }, ffx::OK)
+BASE: ||||||| ad61e457
+    (Context { runtime: Some(Arc::new(Runtime { context: Mutex::new(context) })) }, ffx::OK)
+THEIRS: =======
+    let upscaler = Upscaler { handle: context, gap: false };
+    (Context { runtime: Some(Arc::new(Runtime { context: Mutex::new(upscaler) })) }, ffx::OK)
+END: >>>>>>> upstream/main
+---- block at line 403 ----
+OURS: <<<<<<< HEAD
+    let Some(api) = ffx::api() else { return ffx::ERROR };
+    let Some(runtime) = ctx.runtime.clone() else {
+        SKIPPED.fetch_add(1, Relaxed);
+        return ffx::ERROR;
+    };
+    if !valid_dispatch(title.render, title.upscale, runtime.max_render, runtime.max_upscale, title.jitter, title.vectors_scale) {
+        SKIPPED.fetch_add(1, Relaxed);
+        static SAID: AtomicBool = AtomicBool::new(false);
+        if !SAID.swap(true, Relaxed) {
+            tracing::warn!(
+                render = ?title.render,
+                upscale = ?title.upscale,
+                max_render = ?runtime.max_render,
+                max_upscale = ?runtime.max_upscale,
+                jitter = ?title.jitter,
+                vectors_scale = ?title.vectors_scale,
+                "FSR: a dispatch of no size, past the context's sizes or with a non-finite jitter or motion vector                  scale recorded nothing; the output keeps what it had (said once; counted)"
+            );
+        }
+        return ffx::ERROR;
+    }
+BASE: ||||||| ad61e457
+    let Some(api) = ffx::api() else { return ffx::ERROR };
+    let Some(runtime) = ctx.runtime.clone() else {
+        SKIPPED.fetch_add(1, Relaxed);
+        return ffx::ERROR;
+    };
+THEIRS: =======
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/host.rs =====
+---- block at line 15913 ----
+OURS: <<<<<<< HEAD
+        let [copy_ms, copy_mb] = [0, 1].map(|i| {
+            let scale = if i % 2 == 0 { 1e3 } else { 1e6 };
+            PREPARING[i].swap(0, Ordering::Relaxed) as f64 / scale / frames
+        });
+        let [back_ms, back_mb] = [0, 1].map(|i| {
+            COPY_BACK[i].swap(0, Ordering::Relaxed) as f64 / [1e3, 1e6][i] / frames
+        });
+        // Those counters start again from zero: so do the hitch line's marks of them.
+        self.hitch[..4].fill(0);
+        let dropped = crate::draw::take_dropped() as f64 / frames;
+BASE: ||||||| ad61e457
+        let prep = PREPARING.each_ref().map(|v| v.swap(0, Ordering::Relaxed));
+        let back = COPY_BACK.each_ref().map(|v| v.swap(0, Ordering::Relaxed));
+        if thresh != 0 {
+            self.prep_copies.drained(prep);
+            self.back_copies.drained(back);
+        }
+        let [copy_ms, copy_mb] = [0, 1].map(|i| prep[i] as f64 / [1e3, 1e6][i] / frames);
+        let [back_ms, back_mb] = [0, 1].map(|i| back[i] as f64 / [1e3, 1e6][i] / frames);
+        let dropped = crate::draw::take_dropped() as f64 / frames;
+THEIRS: =======
+        let prep = PREPARING.each_ref().map(|v| v.swap(0, Ordering::Relaxed));
+        let back = COPY_BACK.each_ref().map(|v| v.swap(0, Ordering::Relaxed));
+        if thresh != 0 {
+            self.prep_copies.drained(prep);
+            self.back_copies.drained(back);
+        }
+        let [copy_ms, copy_mb] = [0, 1].map(|i| prep[i] as f64 / [1e3, 1e6][i] / frames);
+        let [back_ms, back_mb] = [0, 1].map(|i| back[i] as f64 / [1e3, 1e6][i] / frames);
+        let dropped_count = crate::draw::take_dropped();
+        let dropped = dropped_count as f64 / frames;
+END: >>>>>>> upstream/main
+---- block at line 16462 ----
+OURS: <<<<<<< HEAD
+            let exposure = !xefg && crate::planes::exposure_active();
+            let access = if exposure { crate::barriers::ACCESS_SHADER_RESOURCE } else { crate::barriers::ACCESS_COPY_SOURCE };
+            let (mut read, mut unread) = crate::barriers::bracket(shown, access);
+            for plane in &over {
+                let (there, from) = crate::barriers::bracket(plane.0, crate::barriers::ACCESS_SHADER_RESOURCE);
+                read.extend(there);
+                unread.extend(from);
+            }
+            crate::barriers::record_textures(list, &read);
+BASE: ||||||| ad61e457
+            let (mut read, mut unread) = crate::barriers::bracket(shown, crate::barriers::ACCESS_COPY_SOURCE);
+            for plane in &over {
+                let (there, from) = crate::barriers::bracket(plane.0, crate::barriers::ACCESS_SHADER_RESOURCE);
+                read.extend(there);
+                unread.extend(from);
+            }
+            crate::barriers::record_textures(list, &read);
+THEIRS: =======
+END: >>>>>>> upstream/main
+---- block at line 16490 ----
+OURS: <<<<<<< HEAD
+            if exposure {
+                to(&mut state, D3D12_RESOURCE_STATE_RENDER_TARGET);
+                if !crate::planes::record(self, list, &back, size, format, texture, format, false) {
+                    // If the colour pass failed, use the unadjusted image.
+                    let (there, from) = crate::barriers::bracket(shown, crate::barriers::ACCESS_COPY_SOURCE);
+                    crate::barriers::record_textures(list, &unread);
+                    crate::barriers::record_textures(list, &there);
+                    to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
+                    list.CopyResource(&back, texture);
+                    crate::barriers::record_textures(list, &from);
+                    crate::barriers::record_textures(list, &read);
+                }
+BASE: ||||||| ad61e457
+            to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
+            // Experimental native Frame Warp: runs strictly on the HUDless 3D
+            // scene before `planes::record` and `overlay::record` composite the
+            // HUD/UI unwarped on top.
+            let sl_warped = crate::dlssfg::take_streamline_warped();
+            let direct_warped = if sl_warped.is_none() && !xefg && crate::framewarp::active() {
+                crate::dlssfg::take_for_framewarp().and_then(|fw_in| {
+                    let res = crate::framewarp::record_warp(
+                        self,
+                        list,
+                        texture,
+                        D3D12_RESOURCE_STATE_COPY_SOURCE,
+                        size,
+                        format,
+                        &fw_in,
+                        false,
+                    );
+                    copy.hold(Box::new(fw_in.depth));
+                    res
+                })
+THEIRS: =======
+            to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
+            // Experimental native Frame Warp: runs strictly on the HUDless 3D
+            // scene before `planes::record` and `overlay::record` composite the
+            // HUD/UI unwarped on top.
+            let sl_warped = crate::dlssfg::take_streamline_warped();
+            let direct_warped = if sl_warped.is_none() && !xefg && crate::framewarp::active() {
+                crate::dlssfg::take_for_framewarp().and_then(|fw_in| {
+                    let mut work = crate::framewarp::WarpWork::default();
+                    let target = crate::framewarp::record_warp(
+                        self,
+                        list,
+                        shown,
+                        size,
+                        format,
+                        &fw_in,
+                        crate::framewarp::WarpPath::Direct,
+                        &mut work,
+                    );
+                    let res = target.and_then(|_| work.output.clone());
+                    copy.hold(Box::new((fw_in.depth, work)));
+                    res
+                })
+END: >>>>>>> upstream/main
+---- block at line 16549 ----
+OURS: <<<<<<< HEAD
+                to(&mut state, D3D12_RESOURCE_STATE_COPY_DEST);
+                // Experimental native Frame Warp: runs strictly on the HUDless 3D
+                // scene before `planes::record` and `overlay::record` composite the
+                // HUD/UI unwarped on top.
+                let sl_warped = crate::dlssfg::take_streamline_warped();
+                let direct_warped = if sl_warped.is_none() && !xefg && crate::framewarp::active() {
+                    crate::dlssfg::take_for_framewarp().and_then(|fw_in| {
+                        let res = crate::framewarp::record_warp(
+                            self,
+                            list,
+                            texture,
+                            D3D12_RESOURCE_STATE_COPY_SOURCE,
+                            size,
+                            format,
+                            &fw_in,
+                            false,
+                        );
+                        copy.hold(Box::new(fw_in.depth));
+                        res
+                    })
+                } else {
+                    None
+                };
+                let copy_src = sl_warped.as_ref().or(direct_warped.as_ref()).unwrap_or(texture);
+                list.CopyResource(&back, copy_src);
+                if let Some(ref w) = sl_warped {
+                    copy.hold(Box::new(w.clone()));
+                }
+                if let Some(ref w) = direct_warped {
+                    copy.hold(Box::new(w.clone()));
+                }
+BASE: ||||||| ad61e457
+                None
+            };
+            let copy_src = sl_warped.as_ref().or(direct_warped.as_ref()).unwrap_or(texture);
+            list.CopyResource(&back, copy_src);
+            if let Some(ref w) = sl_warped {
+                copy.hold(Box::new(w.clone()));
+            }
+            if let Some(ref w) = direct_warped {
+                copy.hold(Box::new(w.clone()));
+            }
+THEIRS: =======
+                None
+            };
+            let copy_src = sl_warped.as_ref().or(direct_warped.as_ref()).unwrap_or(texture);
+            let (mut read, mut unread) = crate::barriers::bracket(shown, crate::barriers::ACCESS_COPY_SOURCE);
+            for plane in &over {
+                let (there, from) = crate::barriers::bracket(plane.0, crate::barriers::ACCESS_SHADER_RESOURCE);
+                read.extend(there);
+                unread.extend(from);
+            }
+            crate::barriers::record_textures(list, &read);
+            list.CopyResource(&back, copy_src);
+            if let Some(ref w) = sl_warped {
+                copy.hold(Box::new(w.clone()));
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/list.rs =====
+---- block at line 1133 ----
+OURS: <<<<<<< HEAD
+    corner_ends(this);
+    if let Some(list) = host_list(this)
+BASE: ||||||| ad61e457
+    if let Some(list) = host_list(this)
+THEIRS: =======
+    if let Some(list) = recording_host(this)
+END: >>>>>>> upstream/main
+---- block at line 1345 ----
+OURS: <<<<<<< HEAD
+    corner_ends(this);
+    if let Some(list) = host_list(this)
+BASE: ||||||| ad61e457
+    if let Some(list) = host_list(this)
+THEIRS: =======
+    if let Some(list) = recording_host(this)
+END: >>>>>>> upstream/main
+---- block at line 1378 ----
+OURS: <<<<<<< HEAD
+    corner_ends(this);
+    let Some(list) = host_list(this) else {
+BASE: ||||||| ad61e457
+    let Some(list) = host_list(this) else {
+THEIRS: =======
+    let Some(list) = recording_host(this) else {
+END: >>>>>>> upstream/main
+---- block at line 1998 ----
+OURS: <<<<<<< HEAD
+    corner_ends(this);
+    if let Some(list) = host_list(this)
+BASE: ||||||| ad61e457
+    if let Some(list) = host_list(this)
+THEIRS: =======
+    if let Some(list) = recording_host(this)
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/mips.rs =====
+---- block at line 2456 ----
+OURS: <<<<<<< HEAD
+/// Whether the card's memory is looked at again ([`Store::trim`]): at a new
+/// frame, or 50 ms after the last look in the same frame.
+fn trim_due(last: Option<(u64, u64)>, frame: u64, now: u64) -> bool {
+    last.is_none_or(|(old_frame, old_ms)| frame != old_frame || now.saturating_sub(old_ms) >= 50)
+}
+
+#[test]
+fn mip_trim_refreshes_while_frames_are_stalled() {
+    assert!(trim_due(None, 1, 100));
+    assert!(!trim_due(Some((1, 100)), 1, 149));
+    assert!(trim_due(Some((1, 100)), 1, 150));
+    assert!(trim_due(Some((1, 100)), 2, 101));
+BASE: ||||||| ad61e457
+THEIRS: =======
+#[test]
+fn dropped_mips_share_only_matching_retirement_points() {
+    let mut store = Store::default();
+    for _ in 0..1024 {
+        store.note_drop(7, 10, 64);
+    }
+    store.note_drop(8, 10, 32);
+    store.note_drop(8, 11, 16);
+    assert_eq!(store.going.len(), 3);
+    for (finished, frame, expected) in [(6, 14, 65584), (7, 13, 48), (8, 13, 16), (8, 14, 0)] {
+        let pending: u64 = store.going.iter()
+            .filter(|&&(started, at, _)| finished < started || frame < at + GOING_FRAMES)
+            .map(|entry| entry.2).sum();
+        assert_eq!(pending, expected);
+    }
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/ownedslab.rs =====
+---- block at line 117 ----
+OURS: <<<<<<< HEAD
+/// What a placement gave: the heap, the offset and the place to keep with
+/// the copy (`None`: commit it on its own), and the heap placed in before,
+/// if it was let go, to drop once the lock is let go: it may be the last
+/// reference to the heap, and its release waits in the driver.
+BASE: ||||||| ad61e457
+THEIRS: =======
+/// Adapted from VODKA #1644 (larpcity/larp #6276, VictoryX-dev/Revive #110).
+/// The old heap may call into the driver on final release, even if growth failed.
+END: >>>>>>> upstream/main
+---- block at line 139 ----
+OURS: <<<<<<< HEAD
+    /// `size` bytes, made by `make` if the last does not hold it; no
+    /// placement for a copy to commit on its own.
+    fn place(&mut self, size: u64, make: impl FnOnce() -> Option<H>) -> Placing<H> {
+BASE: ||||||| ad61e457
+    /// `size` bytes, made by `make` if the last does not hold it; `None`
+    /// for a copy to commit on its own.
+    fn place(&mut self, size: u64, make: impl FnOnce() -> Option<H>) -> Option<(H, u64, Placed)> {
+THEIRS: =======
+    /// `size` bytes, made by `make` if the last does not hold it; `None`
+    /// for a copy to commit on its own.
+    fn place_with_gone(&mut self, size: u64, make: impl FnOnce() -> Option<H>) -> Placing<H> {
+END: >>>>>>> upstream/main
+---- block at line 170 ----
+OURS: <<<<<<< HEAD
+        // The last heap is let go here: the copies in it hold it. Its book
+        // goes now (an atomic); the heap after the lock.
+BASE: ||||||| ad61e457
+        // The last heap is let go here: the copies in it hold it.
+        self.now = None;
+THEIRS: =======
+        // Release the book before checking the budget. The last placed
+        // copy, if any, still keeps its share of the accounting alive.
+END: >>>>>>> upstream/main
+---- block at line 184 ----
+OURS: <<<<<<< HEAD
+        let Some(heap) = make() else { return out };
+        let Some((at, end)) = fit(0, bytes) else { return out };
+BASE: ||||||| ad61e457
+        let heap = make()?;
+THEIRS: =======
+        let Some((at, end)) = fit(0, bytes) else { return out };
+        let Some(heap) = make() else { return out };
+END: >>>>>>> upstream/main
+---- block at line 228 ----
+OURS: <<<<<<< HEAD
+    place_in(size, false)
+}
+
+/// The same, in the slab pool for `shared` buffers. The heap a placement let
+/// go is released here, after the pool's lock, not under it.
+fn place_in(size: u64, shared: bool) -> Option<(ID3D12Heap, u64, Placed)> {
+    let p = {
+        let mut slabs = if shared {
+            SHARED.lock().unwrap_or_else(|e| e.into_inner())
+        } else {
+            SLABS.lock().unwrap_or_else(|e| e.into_inner())
+        };
+        slabs.place(size, || make(shared))
+    };
+    drop(p.gone);
+    p.placed
+BASE: ||||||| ad61e457
+    SLABS.lock().unwrap_or_else(|e| e.into_inner()).place(size, || make(false))
+THEIRS: =======
+    place_owned(&SLABS, size, enabled(), || make(false))
+}
+
+fn place_owned<H: Clone>(
+    slabs: &Mutex<Slabs<H>>,
+    size: u64,
+    enabled: bool,
+    make: impl FnOnce() -> Option<H>,
+) -> Option<(H, u64, Placed)> {
+    if !enabled {
+        return None;
+    }
+    let out = slabs.lock().unwrap_or_else(|e| e.into_inner()).place_with_gone(size, make);
+    drop(out.gone);
+    out.placed
+END: >>>>>>> upstream/main
+---- block at line 275 ----
+OURS: <<<<<<< HEAD
+        place_in(size, true)?
+BASE: ||||||| ad61e457
+        SHARED.lock().unwrap_or_else(|e| e.into_inner()).place(size, || make(true))?
+THEIRS: =======
+        place_owned(&SHARED, size, true, || make(true))?
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/pipeline.rs =====
+---- block at line 951 ----
+OURS: <<<<<<< HEAD
+    // A plain read first: every bind of a pipeline bound before takes no
+    // exclusive hold of its cache line.
+    if p.bound.load(std::sync::atomic::Ordering::Relaxed) || p.bound.swap(true, std::sync::atomic::Ordering::Relaxed) {
+BASE: ||||||| ad61e457
+    if p.bound.swap(true, std::sync::atomic::Ordering::Relaxed) {
+THEIRS: =======
+    // Shared by recording workers. Only first use needs an exclusive cache
+    // line. A racing first bind must still elect exactly one logger.
+    if p.bound.load(Relaxed) || p.bound.swap(true, Relaxed) {
+END: >>>>>>> upstream/main
+---- block at line 1356 ----
+OURS: <<<<<<< HEAD
+/// For the hitch line (`LARP_HITCH_MS`): pipelines made on a title thread
+/// that waited for them, and host pipelines made at all, since the start.
+pub(crate) fn hitch_counters() -> (u64, u64) {
+    use std::sync::atomic::Ordering::Relaxed;
+    (make::MADE_HERE.load(Relaxed), blobs::MADE.load(Relaxed))
+}
+BASE: ||||||| ad61e457
+THEIRS: =======
+pub use host::compiler_guard::with_offline_shader;
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/pipeline/blobs.rs =====
+---- block at line 1343 ----
+OURS: <<<<<<< HEAD
+    fn only_a_lost_device_keeps_a_refused_blob() {
+        for code in [0x887A_0005u32, 0x887A_0006, 0x887A_0007, 0x887A_0020] {
+            assert!(device_lost(windows::core::HRESULT(code as i32)));
+        }
+        // A blob of another driver, a damaged one, or memory short: made
+        // again without it, as before.
+        for code in [0x8007_0057u32, 0x8000_4005, 0x8007_000E, 0x8000_4004, 0] {
+            assert!(!device_lost(windows::core::HRESULT(code as i32)));
+        }
+BASE: ||||||| ad61e457
+THEIRS: =======
+    fn cache_summary_reads_cumulative_counters_without_resetting() {
+        let counts = Counts::new();
+        counts.absent.store(2, Relaxed);
+        counts.damaged.store(1, Relaxed);
+        counts.written.store(3, Relaxed);
+        counts.queue.store(1, Relaxed);
+        counts.write_failed.store(1, Relaxed);
+        counts.blob_failed.store(2, Relaxed);
+        counts.no_room.store(1, Relaxed);
+        let refused = Mutex::new(BTreeMap::from([(0x8007_0057_u32 as i32, 1), (0x887A_0021_u32 as i32, 2)]));
+
+        let first = counts.cache_summary((1200, 3, 1), 3806, 4, &refused);
+        let again = counts.cache_summary((1200, 3, 1), 3806, 4, &refused);
+        assert_eq!(first, again);
+        assert_eq!(
+            first,
+            CacheSummary {
+                shader_hits: 1200,
+                shader_misses: 3,
+                shader_store_failures: 1,
+                loaded_with_blob: 3806,
+                made_without: 4,
+                no_entry: 2,
+                damaged: 1,
+                refused: 3,
+                written: 3,
+                pending_writes: 1,
+                write_failed: 1,
+                no_blob_from_host: 2,
+                not_kept_no_room: 1,
+            }
+        );
+        assert_eq!(refused.lock().unwrap().len(), 2);
+
+        counts.written.store(4, Relaxed);
+        counts.queue.store(0, Relaxed);
+        *refused.lock().unwrap().entry(0x887A_0020_u32 as i32).or_default() += 1;
+        let after_second_batch = counts.cache_summary((1850, 5, 2), 6035, 6, &refused);
+        assert_eq!(after_second_batch.loaded_with_blob, 6035);
+        assert_eq!(after_second_batch.made_without, 6);
+        assert_eq!(after_second_batch.shader_hits, 1850);
+        assert_eq!(after_second_batch.shader_misses, 5);
+        assert_eq!(after_second_batch.shader_store_failures, 2);
+        assert_eq!(after_second_batch.refused, 4);
+        assert_eq!(after_second_batch.written, 4);
+        assert_eq!(after_second_batch.pending_writes, 0);
+        assert_eq!(refused.lock().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn stalled_driver_snapshot_is_bounded_and_never_waits_for_the_registry() {
+        let calls = Mutex::new((0..6).map(|i| (i, "make", format!("key-{i}"), 0)).collect());
+        let held = calls.lock().unwrap();
+        assert_eq!(stall_snapshot(&calls), "pipeline calls unavailable");
+        drop(held);
+        let note = stall_snapshot(&calls);
+        assert!(note.contains("key-3") && !note.contains("key-4") && note.ends_with("2 more"));
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/pipeline/make.rs =====
+---- block at line 542 ----
+OURS: <<<<<<< HEAD
+        let warming = !retain && !is_compute && !keep_preload && self.asked.load(Ordering::Relaxed) == u64::MAX;
+BASE: ||||||| ad61e457
+        let warming = !is_compute && !keep_preload && self.asked.load(Ordering::Relaxed) == u64::MAX;
+THEIRS: =======
+        let warming = !is_compute && !keep_preload && self.asked.load(Ordering::Relaxed) == u64::MAX;
+        #[cfg(feature = "diagnostics")]
+        self.evidence.record_make(is_compute, keep_preload, warming, self.first_request_frame().is_some());
+END: >>>>>>> upstream/main
+---- block at line 4121 ----
+OURS: <<<<<<< HEAD
+        let shader = |stage: &'static str| {
+            Arc::new(Shader {
+                stage,
+                hash: stage.to_owned(),
+                cull: false,
+                container: Vec::new(),
+                ambient: None,
+                builder_spilled: OnceLock::new(),
+                compile_started: Default::default(),
+                translated: OnceLock::new(),
+                unreplaced: OnceLock::new(),
+                quad: OnceLock::new(),
+            })
+        };
+BASE: ||||||| ad61e457
+        let shader = |stage: &'static str| {
+            Arc::new(Shader {
+                stage,
+                hash: stage.to_owned(),
+                cull: false,
+                container: Vec::new(),
+                builder_spilled: OnceLock::new(),
+                compile_started: Default::default(),
+                translated: OnceLock::new(),
+                unreplaced: OnceLock::new(),
+                quad: OnceLock::new(),
+            })
+        };
+THEIRS: =======
+        let shader = |stage| test_shader(stage, stage);
+END: >>>>>>> upstream/main
+===== crates/larp-gpu/src/shader_replace.rs =====
+---- block at line 561 ----
+OURS: <<<<<<< HEAD
+            if let Some(m) = &file.miss {
+                hash.update(b"miss");
+                hash.update(&(m.bytes.len() as u64).to_le_bytes());
+                hash.update(&m.bytes);
+BASE: ||||||| ad61e457
+THEIRS: =======
+            hash.update(&(file.cbvs.len() as u64).to_le_bytes());
+            for &(b_reg, slot, entry) in &file.cbvs {
+                hash.update(&[b_reg, slot]);
+                hash.update(&entry.to_le_bytes());
+            }
+            hash.update(&(file.srvs.len() as u64).to_le_bytes());
+            for &(t_reg, slot, entry, max_bytes) in &file.srvs {
+                hash.update(&[t_reg, slot]);
+                hash.update(&entry.to_le_bytes());
+                hash.update(&max_bytes.to_le_bytes());
+            }
+            hash.update(&[u8::from(file.srv_shift_dword.is_some())]);
+            hash.update(&file.srv_shift_dword.unwrap_or(0).to_le_bytes());
+            hash.update(&(file.tsrvs.len() as u64).to_le_bytes());
+            for &(t_reg, slot, entry, shape) in &file.tsrvs {
+                hash.update(&[t_reg, slot, shape]);
+                hash.update(&entry.to_le_bytes());
+            }
+            hash.update(&[u8::from(file.tsrv_shift_dword.is_some())]);
+            hash.update(&file.tsrv_shift_dword.unwrap_or(0).to_le_bytes());
+            hash.update(&(file.tuavs.len() as u64).to_le_bytes());
+            for &(u_reg, slot, entry, shape) in &file.tuavs {
+                hash.update(&[u_reg, slot, shape]);
+                hash.update(&entry.to_le_bytes());
+END: >>>>>>> upstream/main
+---- block at line 849 ----
+OURS: <<<<<<< HEAD
+    for path in misses {
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+        if retired(name) {
+            continue;
+        }
+        let attached = key(name, ".miss.dxil")
+            .ok_or_else(|| "not named <16 lower-case hex digits>.<vertex|pixel|compute|mesh>.miss.dxil".to_owned())
+            .and_then(|(hash, stage, kind)| {
+                let key = (hash, stage);
+                if !files.contains_key(&key) {
+                    return Err(format!("a miss form with no usable {}.{}.dxil beside it", key.0, key.1));
+                }
+                let (bytes, digest_set, bindings) = container(&path, stage, kind)?;
+                if bindings.iter().any(|b| b.structure) {
+                    return Err("a miss form that binds a structure".to_owned());
+                }
+                files.get_mut(&key).expect("checked above").miss =
+                    Some(MissForm { path: path.clone(), bytes, digest_set, bindings });
+                Ok(())
+            });
+        if let Err(why) = attached {
+            refused += 1;
+            tracing::warn!(file = %path.display(), "shader replacement miss form refused: {why}");
+        }
+    }
+BASE: ||||||| ad61e457
+THEIRS: =======
+    files.retain(|_, file| {
+        let Err(why) = file.validate_sidecars(bundled) else { return true };
+        refused += 1;
+        tracing::warn!(
+            file = %file.path.display(),
+            "shader replacement refused: {why}. \
+             Using the translation. Reinstall with VODKA-Setup.exe or extract the full vodka-win64.zip."
+        );
+        false
+    });
+END: >>>>>>> upstream/main
+---- block at line 1281 ----
+OURS: <<<<<<< HEAD
+    Ok((bytes, digest_set, bindings))
+BASE: ||||||| ad61e457
+    let file = File {
+        path: path.to_owned(),
+        bytes,
+        digest_set,
+        bindings,
+        views: Vec::new(),
+        heap: false,
+        interface: None,
+    };
+    Ok(((hash, stage), file))
+THEIRS: =======
+    let file = File {
+        path: path.to_owned(),
+        bytes,
+        digest_set,
+        bindings,
+        views: Vec::new(),
+        heap: false,
+        cbvs: Vec::new(),
+        srvs: Vec::new(),
+        srv_shift_dword: None,
+        tsrvs: Vec::new(),
+        tsrv_shift_dword: None,
+        tuavs: Vec::new(),
+        interface: None,
+    };
+    Ok(((hash, stage), file))
+END: >>>>>>> upstream/main
+---- block at line 1507 ----
+OURS: <<<<<<< HEAD
+    // Pack GTX10: `LARP_RT_MISS=1` (cards below ray-tracing tier 1.1): a
+    // replacement that traces structures would be refused by the host and its
+    // dispatches dropped. Its miss form, when the folder has one, is taken in
+    // its place (every trace a miss, no structure bound); otherwise the
+    // translation, whose queries all miss, is used instead. The miss form
+    // matters for a program that does not translate (the light shadow passes'
+    // CS_TraceShadowRays_*): without it nothing runs and what it writes stays
+    // unwritten.
+    let mut miss = None;
+    if larp_shader::emit::sites::missed() && (!file.views.is_empty() || file.heap) {
+        let Some(m) = &file.miss else {
+            tracing::info!(hash, stage, "shader replacement passed over: it traces structures, LARP_RT_MISS=1 (the translation's queries miss)");
+            return None;
+        };
+        miss = Some(m);
+    }
+    let (path, bytes, digest_set, bindings, views, heap): (&'static Path, &Vec<u8>, bool, &Vec<Binding>, &[View], bool) =
+        match miss {
+            Some(m) => (m.path.as_path(), &m.bytes, m.digest_set, &m.bindings, &[], false),
+            None => (file.path.as_path(), &file.bytes, file.digest_set, &file.bindings, &file.views, file.heap),
+        };
+    let with = match with_views(host, views) {
+BASE: ||||||| ad61e457
+    let with = match with_views(host, &file.views) {
+THEIRS: =======
+    let mut with = match with_views(host, &file.views) {
+END: >>>>>>> upstream/main
+---- block at line 1547 ----
+OURS: <<<<<<< HEAD
+    let undeclared = bindings.iter().find_map(|b| {
+BASE: ||||||| ad61e457
+    let undeclared = file.bindings.iter().find_map(|b| {
+THEIRS: =======
+    // Hand-written replacements read table CBVs/SRVs through `t252` (`SLOT_TABLES`)
+    // and view shifts through `t253` (`SLOT_SHIFTS`), not promoted root CBVs/SRVs or
+    // packed shifts. Normalize `with` BEFORE validating replacement bindings so
+    // stock `.dxil` replacements are never refused on promoted caches.
+    let had_abi_opt = !with.promoted_cbvs.is_empty()
+        || !with.promoted_srvs.is_empty()
+        || !with.promoted_table_srvs.is_empty()
+        || with.packed_shifts;
+    if !with.promoted_cbvs.is_empty() {
+        with.root_cbvs.retain(|&s| s < larp_shader::emit::PROMOTED_CBV_BASE);
+        if !with.root_srvs.contains(&larp_shader::emit::SLOT_TABLES) {
+            with.root_srvs.push(larp_shader::emit::SLOT_TABLES);
+        }
+        with.promoted_cbvs.clear();
+    }
+    if !with.promoted_srvs.is_empty() || !with.promoted_table_srvs.is_empty() {
+        with.root_srvs.retain(|&s| {
+            !(s >= larp_shader::emit::PROMOTED_SRV_BASE && s < larp_shader::emit::sites::SLOT_RTAS)
+        });
+        with.user_data.retain(|u| u.root != RootType::Other(larp_shader::emit::USER_PROMOTED_SRV_SHIFTS));
+        if !with.root_srvs.contains(&larp_shader::emit::SLOT_TABLES) {
+            with.root_srvs.push(larp_shader::emit::SLOT_TABLES);
+        }
+        with.promoted_srvs.clear();
+        with.promoted_table_srvs.clear();
+    }
+    with.promoted_bundle = 0;
+    with.promoted_samplers.clear();
+    with.promoted_table_uavs.clear();
+    if had_abi_opt {
+        with.packed_shifts = false;
+        if with.root_srvs.contains(&larp_shader::emit::SLOT_TABLES)
+            && !with.root_srvs.contains(&larp_shader::emit::SLOT_SHIFTS)
+        {
+            with.root_srvs.push(larp_shader::emit::SLOT_SHIFTS);
+        }
+    }
+    let binds_shifts = file.bindings.iter().any(|b| {
+        b.kind == 4
+            && b.space == ROOT_CBV_SPACE
+            && (b.lower..=b.upper).contains(&u32::from(larp_shader::emit::SLOT_SHIFTS))
+    });
+    if !binds_shifts {
+        with.root_srvs.retain(|&s| s != larp_shader::emit::SLOT_SHIFTS);
+    }
+    let binds_tables = file.bindings.iter().any(|b| {
+        b.kind == 4
+            && b.space == ROOT_CBV_SPACE
+            && (b.lower..=b.upper).contains(&u32::from(larp_shader::emit::SLOT_TABLES))
+    });
+    if !binds_tables {
+        with.root_srvs.retain(|&s| s != larp_shader::emit::SLOT_TABLES);
+    }
+    for &(b_reg, table_slot, entry) in &file.cbvs {
+        if !with.root_cbvs.contains(&b_reg) {
+            with.root_cbvs.push(b_reg);
+        }
+        with.promoted_cbvs.push((b_reg, table_slot, entry));
+    }
+    let needs_raw_shift = !file.srvs.is_empty() || file.tsrvs.iter().any(|&(_, _, _, sh)| sh == 11);
+    if needs_raw_shift {
+        let Some(shift_dw) = file.srv_shift_dword.or(file.tsrv_shift_dword) else {
+            REFUSED.fetch_add(1, Relaxed);
+            return None;
+        };
+        if with.user_data.iter().any(|u| u.index == shift_dw) {
+            REFUSED.fetch_add(1, Relaxed);
+            tracing::warn!(
+                hash,
+                stage,
+                file = %file.path.display(),
+                shift_dw,
+                "shader replacement refused: .srvs/.tsrvs shift dword {shift_dw} collides with existing user_data; the translation is used"
+            );
+            return None;
+        }
+        with.user_data.push(UserData {
+            index: shift_dw,
+            slot: 0,
+            root: RootType::Other(larp_shader::emit::USER_PROMOTED_SRV_SHIFTS),
+            dword: 0,
+        });
+    }
+    for &(t_reg, table_slot, entry, max_bytes) in &file.srvs {
+        if !with.root_srvs.contains(&t_reg) {
+            with.root_srvs.push(t_reg);
+        }
+        with.promoted_srvs.push((t_reg, table_slot, entry, max_bytes));
+    }
+    for &(t_reg, table_slot, entry, shape) in &file.tsrvs {
+        with.promoted_table_srvs.push((t_reg, table_slot, entry, shape));
+    }
+    with.promoted_table_uavs.extend_from_slice(&file.tuavs);
+    let undeclared = file.bindings.iter().find_map(|b| {
+END: >>>>>>> upstream/main
+---- block at line 2030 ----
+OURS: <<<<<<< HEAD
+            miss: None,
+BASE: ||||||| ad61e457
+THEIRS: =======
+        }
+    }
+
+    #[test]
+    fn promoted_table_dimensions_must_match_psv_even_for_typed_views() {
+        let mut file = test_file(1);
+        let binding = |kind, dimension| super::Binding {
+            kind, space: larp_shader::emit::PROMOTED_TABLE_SRV_SPACE,
+            lower: 0, upper: 0, resource_kind: Some(dimension),
+END: >>>>>>> upstream/main
+===== crates/larp-hle/src/modules/dstorage/stats.rs =====
+---- block at line 219 ----
+OURS: <<<<<<< HEAD
+
+    static QUEUE_US: Mutex<Samples> = Mutex::new(Samples::new(0x9e37_79b9_7f4a_7c15));
+    static STATUS_US: Mutex<Samples> = Mutex::new(Samples::new(0xd1b5_4a32_d192_ed03));
+BASE: ||||||| ad61e457
+    /// Microseconds: each request's wait in the queue, each status entry's
+    /// from its Submit.
+    static QUEUE_US: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static STATUS_US: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+THEIRS: =======
+    static HEADS: HeadStats = HeadStats::new();
+    /// Microseconds: each request's wait in the queue, each status entry's
+    /// from its Submit.
+    static QUEUE_US: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+    static STATUS_US: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+END: >>>>>>> upstream/main
+===== crates/larp-hle/src/modules/xg.rs =====
+---- block at line 641 ----
+OURS: <<<<<<< HEAD
+    fn test_2d_desc() -> ResourceDesc {
+        ResourceDesc {
+            dimension: 3,
+            alignment: 0,
+            width: 512,
+            height: 512,
+            depth_or_array: 1,
+            mips: 4,
+            format: 28, // DXGI_FORMAT_R8G8B8A8_UNORM
+            samples: 1,
+            quality: 0,
+            layout: SWIZZLED | Swizzle::SW_64KB_R_X.0,
+            flags: ALLOW_RENDER_TARGET,
+        }
+    }
+
+    #[test]
+    fn unknown_format_1d_probe_returns_a_tilable_computer() {
+        let desc = ResourceDesc {
+            dimension: TEXTURE_1D,
+            width: 1,
+            height: 1,
+            mips: 0,
+            format: 0,
+            layout: 0x10a,
+            flags: 0x300000,
+            ..test_2d_desc()
+        };
+        let mut computer = std::ptr::null_mut();
+        assert_eq!(XGCreateTextureComputer(&desc, &mut computer), S_OK);
+        assert!(!computer.is_null());
+        let mut tiles = 0;
+        assert_eq!(
+            tiling(
+                computer,
+                &mut tiles,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null_mut(),
+            ),
+            S_OK
+        );
+        assert_eq!(tiles, 1);
+        assert_eq!(release(computer), 0);
+
+        let mut out = std::ptr::null_mut();
+        for other in [
+            ResourceDesc { width: 2, ..desc },
+            ResourceDesc { format: u32::MAX, ..desc },
+            ResourceDesc { mips: 1, ..desc },
+        ] {
+            assert_eq!(XGCreateTextureComputer(&other, &mut out), E_INVALIDARG);
+        }
+    }
+
+    #[test]
+    fn tiling_with_null_out_reports_available_count_without_writing() {
+        let desc = test_2d_desc();
+        let mut computer = std::ptr::null_mut();
+        assert_eq!(XGCreateTextureComputer(&desc, &mut computer), S_OK);
+        assert!(!computer.is_null());
+
+        let mut packed = PackedMips {
+            standard: 0,
+            packed: 0,
+            tiles: 0,
+            start: 0,
+        };
+        let mut count = 16u32;
+        assert_eq!(
+            tiling(
+                computer,
+                std::ptr::null_mut(),
+                &mut packed,
+                std::ptr::null_mut(),
+                &mut count,
+                0,
+                std::ptr::null_mut(),
+            ),
+            S_OK
+        );
+        assert!(packed.standard >= 2, "expected at least 2 standard mips");
+        assert_eq!(count, u32::from(packed.standard));
+
+        let mut offset_count = 0u32;
+        assert_eq!(
+            tiling(
+                computer,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                &mut offset_count,
+                1,
+                std::ptr::null_mut(),
+            ),
+            S_OK
+        );
+        assert_eq!(offset_count, u32::from(packed.standard) - 1);
+
+        let mut past_end = 4u32;
+        assert_eq!(
+            tiling(
+                computer,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                &mut past_end,
+                u32::from(packed.standard) + 2,
+                std::ptr::null_mut(),
+            ),
+            S_OK
+        );
+        assert_eq!(past_end, 0);
+
+        assert_eq!(release(computer), 0);
+    }
+
+    #[test]
+    fn tiling_with_buffer_writes_up_to_capacity_and_updates_count() {
+        let desc = test_2d_desc();
+        let mut computer = std::ptr::null_mut();
+        assert_eq!(XGCreateTextureComputer(&desc, &mut computer), S_OK);
+
+        let mut entries = [
+            SubresourceTiling {
+                width: 0,
+                height: 0,
+                depth: 0,
+                start: u32::MAX,
+            },
+            SubresourceTiling {
+                width: 0,
+                height: 0,
+                depth: 0,
+                start: u32::MAX,
+            },
+        ];
+        let mut count = 1u32;
+        assert_eq!(
+            tiling(
+                computer,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                &mut count,
+                0,
+                entries.as_mut_ptr(),
+            ),
+            S_OK
+        );
+        assert_eq!(count, 1);
+        assert!(entries[0].width > 0);
+        assert!(entries[0].height > 0);
+        assert_eq!(entries[0].depth, 1);
+        assert_eq!(entries[1].start, u32::MAX);
+
+        assert_eq!(release(computer), 0);
+BASE: ||||||| ad61e457
+THEIRS: =======
+    #[test]
+    fn volume_copies_keep_both_slabs_and_tail_mips_distinct() {
+        // The GFX10 cloud fixture from #991, through the entry points used
+        // by the title. Write every mip before reading back any of them.
+        let desc = ResourceDesc {
+            dimension: TEXTURE_3D,
+            alignment: 0,
+            width: 64,
+            height: 64,
+            depth_or_array: 32,
+            mips: 0,
+            format: 28,
+            samples: 1,
+            quality: 0,
+            layout: SWIZZLED | Swizzle::SW_64KB_S.0,
+            flags: 0,
+        };
+        let mut this = std::ptr::null_mut();
+        assert_eq!(XGCreateTextureComputer(&desc, &mut this), S_OK);
+        let mut out = std::mem::MaybeUninit::<LayoutOut>::uninit();
+        assert_eq!(layout(this, out.as_mut_ptr()), S_OK);
+        // SAFETY: layout initialized every field on success.
+        let info = unsafe { out.assume_init() };
+        assert_eq!((info.mips, info.planes, info.size), (7, 1, 0xc0000));
+        assert_eq!(info.plane[0].standard_mips, 2);
+        assert_eq!(info.plane[0].slice_size, 0x60000);
+        let mut tiled = vec![0; info.size as usize];
+        let mut inputs = Vec::new();
+        for i in 0..info.mips {
+            let row = 4 * (64 >> i);
+            let pitch = row * (64 >> i);
+            let depth = (32u32 >> i).max(1);
+            assert_eq!(info.plane[0].mips[i as usize].depth_or_array, depth);
+            let data: Vec<u8> = (0..pitch * depth)
+                .map(|n| (n / pitch + i * 32 + n % 251) as u8)
+                .collect();
+            assert_eq!(copy_into(this, tiled.as_mut_ptr(), 0, i, data.as_ptr(), row, pitch), S_OK);
+            inputs.push((i, data, row, pitch));
+        }
+        assert_eq!(element_offset(this, 0, 0, 0, 0, 16, 0, std::ptr::null_mut()), 0x80000);
+        for (i, data, row, pitch) in inputs {
+            let mut read = vec![0; data.len()];
+            assert_eq!(copy_from(this, read.as_mut_ptr(), 0, i, 0, tiled.as_ptr(), row, pitch), S_OK);
+            assert!(read == data, "volume mip {i} changed");
+        }
+        assert_eq!(release(this), 0);
+END: >>>>>>> upstream/main
+===== crates/larp-hle/src/modules/xmem.rs =====
+---- block at line 958 ----
+OURS: <<<<<<< HEAD
+    let _changing = larp_gpu::title_memory_remapping(from, to - from);
+    unmap(&mut physical, base, size);
+BASE: ||||||| ad61e457
+    let _changing = larp_gpu::title_memory_remapping(from, to - from);
+    unmap(&mut physical, base, n * PAGE);
+THEIRS: =======
+    let changing = larp_gpu::title_memory_remapping(from, to - from);
+    unmap(&mut physical, base, n * PAGE);
+END: >>>>>>> upstream/main
+===== crates/larp-hle/src/runtime.rs =====
+---- block at line 250 ----
+OURS: <<<<<<< HEAD
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn from_manifest_storage_mb_sane_values_unchanged() {
+        let manifest = "<Game><PersistentLocalStorage><SizeMB>2048</SizeMB></PersistentLocalStorage></Game>";
+        let title = Title::from_manifest(manifest);
+        assert_eq!(title.storage_bytes, 2048 * (1_u64 << 20));
+
+        let empty = "<Game></Game>";
+        assert_eq!(Title::from_manifest(empty).storage_bytes, 0);
+    }
+
+    #[test]
+    fn from_manifest_storage_mb_overflow_saturates() {
+        const MAX_ALIGNED: u64 = 18_446_744_073_708_503_040; // 0xfffffffffff00000
+
+        // Highest non-overflowing value: (1 << 44) - 1.
+        let at_limit =
+            "<Game><PersistentLocalStorage><SizeMB>17592186044415</SizeMB></PersistentLocalStorage></Game>";
+        assert_eq!(Title::from_manifest(at_limit).storage_bytes, MAX_ALIGNED);
+
+        // First overflowing value: 1 << 44 (wrapping `<< 20` produced 0).
+        let first_overflow =
+            "<Game><PersistentLocalStorage><SizeMB>17592186044416</SizeMB></PersistentLocalStorage></Game>";
+        assert_eq!(
+            Title::from_manifest(first_overflow).storage_bytes,
+            MAX_ALIGNED
+        );
+
+        // Value above the boundary: (1 << 44) + 1 (wrapping `<< 20` produced 1 MiB).
+        let above_overflow =
+            "<Game><PersistentLocalStorage><SizeMB>17592186044417</SizeMB></PersistentLocalStorage></Game>";
+        assert_eq!(
+            Title::from_manifest(above_overflow).storage_bytes,
+            MAX_ALIGNED
+        );
+
+        // u64::MAX also saturates to the largest MiB-aligned value.
+        let max_u64 =
+            "<Game><PersistentLocalStorage><SizeMB>18446744073709551615</SizeMB></PersistentLocalStorage></Game>";
+        assert_eq!(Title::from_manifest(max_u64).storage_bytes, MAX_ALIGNED);
+    }
+BASE: ||||||| ad61e457
+THEIRS: =======
+/// LARP_DISABLE_ECOQOS=0 leaves execution speed to Windows while retaining
+/// the timer request. Supply the entire control mask in one process update.
+fn disable_ecoqos() {
+    let setting = std::env::var("LARP_DISABLE_ECOQOS").ok();
+    configure_throttling(setting.as_deref(), set_power_throttling);
+}
+
+fn configure_throttling(setting: Option<&str>, mut apply: impl FnMut(u32) -> bool) {
+    use windows_sys::Win32::System::Threading::{
+        PROCESS_POWER_THROTTLING_EXECUTION_SPEED as SPEED,
+        PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION as TIMER,
+    };
+    if setting.map(str::trim) == Some("0") {
+        apply(TIMER);
+    } else if !apply(SPEED | TIMER) {
+        // If the combined update is rejected, apply each opt-out independently
+        // so the 1 ms mixer timer opt-out is never dropped silently.
+        apply(SPEED);
+        apply(TIMER);
+    }
+}
+
+fn set_power_throttling(mask: u32) -> bool {
+    use windows_sys::Win32::System::Threading::{
+        GetCurrentProcess, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        PROCESS_POWER_THROTTLING_STATE, ProcessPowerThrottling, SetProcessInformation,
+    };
+    let keep = PROCESS_POWER_THROTTLING_STATE {
+        Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        ControlMask: mask,
+        StateMask: 0,
+    };
+    // SAFETY: the current process pseudo-handle and state are valid for this call.
+    let ok = unsafe {
+        SetProcessInformation(
+            GetCurrentProcess(),
+            ProcessPowerThrottling,
+            (&raw const keep).cast(),
+            size_of_val(&keep) as u32,
+        )
+    };
+    if ok == 0 {
+        let error = std::io::Error::last_os_error();
+        tracing::debug!(mask, %error, "could not set process power throttling");
+    }
+    ok != 0
+}
+
+#[cfg(test)]
+#[test]
+fn ecoqos_opt_out_preserves_timers_and_handles_older_windows() {
+    use windows_sys::Win32::System::Threading::{
+        PROCESS_POWER_THROTTLING_EXECUTION_SPEED as SPEED,
+        PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION as TIMER,
+    };
+    let masks = |setting, success| {
+        let mut calls = Vec::new();
+        configure_throttling(setting, |mask| {
+            calls.push(mask);
+            success
+        });
+        calls
+    };
+    assert_eq!(masks(None, true), [SPEED | TIMER]);
+    assert_eq!(masks(Some("1"), false), [SPEED | TIMER, SPEED, TIMER]);
+    assert_eq!(masks(Some(" 0 "), true), [TIMER]);
+    assert_eq!(masks(Some("0"), false), [TIMER]);
+END: >>>>>>> upstream/main
+===== crates/larp-hle/src/settings.rs =====
+---- block at line 1253 ----
+OURS: <<<<<<< HEAD
+        if o.def.key == "scaling_mode" {
+            // Also where the title takes no change (1/1 and the console
+            // default leave its block alike) and so runs no apply
+            // ([`applying`]): the scale is asked for here, and the frame
+            // reset follows (`larp_gpu::dlss` `render_frame_begins`).
+            ask_render_scale(o);
+BASE: ||||||| ad61e457
+THEIRS: =======
+        if o.def.key == "frame_rate" {
+            live_frame_rate = Some((o.written(), o.title));
+END: >>>>>>> upstream/main
+===== crates/larp-hle/src/settings/menu.rs =====
+---- block at line 819 ----
+OURS: <<<<<<< HEAD
+            "Surgical the title native controls: wheel weapon switch, H headlights, G quick-throw, X shoulder, Ctrl dive, RMB car aim.",
+BASE: ||||||| ad61e457
+            "Surgical GTA VI native controls: wheel weapon switch, H headlights, G quick-throw, X shoulder, Ctrl dive, RMB car aim.",
+THEIRS: =======
+            "Direct PC native controls: wheel weapon switch, H headlights, G quick-throw, X shoulder, Ctrl dive, RMB car aim.",
+END: >>>>>>> upstream/main
+===== crates/larp-shader/src/emit/bitcode/opt.rs =====
+---- block at line 15595 ----
+OURS: <<<<<<< HEAD
+        println!("Validated {count} real the title shaders with dxil.dll!");
+BASE: ||||||| ad61e457
+        println!("Validated {count} real GTA 6 shaders with dxil.dll!");
+THEIRS: =======
+        println!("Validated {count} real title shaders with dxil.dll!");
+END: >>>>>>> upstream/main
+===== crates/larp-shader/src/emit/bitcode/pairs.rs =====
+---- block at line 956 ----
+OURS: <<<<<<< HEAD
+
+    #[test]
+    fn region_rewrites_ballot_dword1_extract_and_read_at_masks_lane_bit5() {
+        let mut m = Module::default();
+        let i1t = m.int(1);
+        let i32t = m.int(32);
+        let u4t = m.named_struct("dx.types.fouri32", vec![i32t; 4]);
+        let f_lane = m.dx_func("waveGetLaneIndex", Attr::ReadNone, i32t, &[]);
+        let f_ballot = m.dx_func("waveActiveBallot", Attr::NoUnwind, u4t, &[i1t]);
+        let f_read_at = m.dx_func("waveReadLaneAt.i32", Attr::NoUnwind, i32t, &[i32t, i32t]);
+
+        let entry = m.new_block();
+        let then_b = m.new_block();
+        let join_b = m.new_block();
+
+        let k_lane = m.i32(WAVE_LANE_INDEX as u32);
+        let k_ballot = m.i32(WAVE_BALLOT as u32);
+        let k_read = m.i32(WAVE_READ_AT as u32);
+        let k0 = m.i32(0);
+        let k32 = m.i32(32);
+        let k64 = m.i32(64);
+
+        let lane = m.call(entry, V::Func(f_lane), vec![k_lane]);
+        let is_hi = m.cmp(entry, pred::IUGE, lane, k32);
+        let ballot = m.call(entry, V::Func(f_ballot), vec![k_ballot, is_hi]);
+        let wrapped_lane = m.bin(entry, Bin::Add, lane, k64);
+        let _read = m.call(entry, V::Func(f_read_at), vec![k_read, lane, wrapped_lane]);
+        let cond = m.cmp(entry, pred::IULT, lane, k32);
+        m.terminate(entry, Term::CondBr(cond, then_b, join_b));
+
+        // Inside the per-lane region: extract dword 1 of the 64-lane ballot.
+        let hi_word = m.extract(then_b, ballot, 1);
+        m.terminate(then_b, Term::Br(join_b));
+
+        let phi = m.phi(join_b, i32t);
+        m.set_phi(phi, vec![(k0, entry), (hi_word, then_b)]);
+        m.terminate(join_b, Term::Ret);
+
+        m.pair_lanes(None).expect("pair_lanes must succeed");
+
+        // 1) Two distinct WAVE_BALLOT calls exist (first half and second half), and
+        //    both region copies of the dword-1 extract read index 0 from the second half.
+        let ballots: Vec<u32> = (0..m.insts.len() as u32)
+            .filter(|&i| m.dx_code(i) == Some(WAVE_BALLOT))
+            .collect();
+        assert_eq!(ballots.len(), 2, "expected two 32-lane ballots");
+        let second_ballot = ballots[1];
+        let mut second_extracts = 0usize;
+        for inst in &m.insts {
+            if let Op::Extract(V::Inst(agg), idx) = inst.op
+                && ballots.contains(&agg)
+            {
+                assert_eq!(idx, 0, "paired ballot extract must never remain at dword 1");
+                if agg == second_ballot {
+                    second_extracts += 1;
+                }
+            }
+        }
+        assert_eq!(
+            second_extracts, 2,
+            "both lane copies of the conditional region must extract dword 0 of the second ballot"
+        );
+
+        // 2) WAVE_READ_AT half selection uses `(lane & 32) == 0`, never `IULT(lane, 32)`.
+        let mut saw_bit5_mask = false;
+        let mut saw_eq_zero = false;
+        for inst in &m.insts {
+            if let Op::Bin(Bin::And, _, rhs) = inst.op
+                && m.int_value(rhs) == Some(32)
+            {
+                saw_bit5_mask = true;
+            }
+            if let Op::Cmp(pred::EQ, V::Inst(lhs), rhs) = inst.op
+                && m.int_value(rhs) == Some(0)
+                && matches!(m.insts[lhs as usize].op, Op::Bin(Bin::And, _, m32) if m.int_value(m32) == Some(32))
+            {
+                saw_eq_zero = true;
+            }
+        }
+        assert!(saw_bit5_mask && saw_eq_zero, "WAVE_READ_AT must select half via (lane & 32) == 0");
+BASE: ||||||| ad61e457
+THEIRS: =======
+    use crate::emit::shader::Shader;
+
+    const BOTH: u32 = 1 | 8;
+
+    /// A compute shader of `group` console threads whose entry block writes its lane's number
+    /// to its own dword of group memory, meets the group with a barrier of `mode` and reads
+    /// the dword of the lane after it.
+    fn through_group_memory(group: u32, mode: u32) -> Shader {
+        let mut s = Shader::new(false);
+        s.threads = Some([group, 1, 1]);
+        s.wave_size = Some(64);
+        s.lds_dwords = 128;
+        let (b, i32t, void) = (s.entry, s.t.i32, s.t.void);
+        let lane = s.op(b, "waveGetLaneIndex", Attr::ReadOnly, i32t, 111, &[]);
+        let lds = s.lds();
+        let mine = s.m.element(b, lds, lane);
+        s.m.store(b, mine, lane);
+        let mode = s.m.i32(mode);
+        s.op(b, "barrier", Attr::NoDuplicate, void, 80, &[mode]);
+        let one = s.m.i32(1);
+        let next = s.m.bin(b, Bin::Add, lane, one);
+        let theirs = s.m.element(b, lds, next);
+        s.m.load(b, theirs);
+        s.m.terminate(b, Term::Ret);
+        s
+    }
+
+    fn entry_ops(s: &Shader) -> Vec<&Op> {
+        s.m.blocks[s.entry]
+            .body
+            .iter()
+            .map(|&i| &s.m.insts[i as usize].op)
+            .collect()
+    }
+
+    fn barrier_modes(s: &Shader) -> Vec<Option<i64>> {
+        let barriers = s.m.blocks[s.entry]
+            .body
+            .iter()
+            .filter(|&&i| s.m.dx_code(i) == Some(BARRIER));
+        barriers
+            .map(|&i| match &s.m.insts[i as usize].op {
+                Op::Call(_, args) => s.m.int_value(args[1]),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_group_of_one_console_wave_keeps_its_group_memory_for_each_lane_of_the_pair() {
+        let mut s = through_group_memory(64, BOTH);
+        s.pair_lanes(BOTH)
+            .expect("one console wave with group memory pairs");
+        assert_eq!(s.threads, Some([32, 1, 1]));
+        assert_eq!(s.wave_size, Some(32));
+        let stores: Vec<&Op> = entry_ops(&s)
+            .into_iter()
+            .filter(|op| matches!(op, Op::Store(..)))
+            .collect();
+        assert_eq!(stores.len(), 2, "one store for each lane of the pair");
+        let [Op::Store(a, _), Op::Store(b, _)] = stores[..] else {
+            unreachable!()
+        };
+        assert_ne!(a, b, "each lane at its own address");
+        let loads = entry_ops(&s)
+            .into_iter()
+            .filter(|op| matches!(op, Op::Load(..)))
+            .count();
+        assert_eq!(loads, 2, "each lane reads its own address");
+    }
+
+    /// The group is one host wave, all of whose threads reach a barrier outside a per-lane
+    /// branch together: the barrier keeps its wait, which orders one thread's group memory
+    /// writes before another thread's reads, and its fences.
+    #[test]
+    fn the_barriers_of_a_group_of_one_console_wave_are_kept_as_they_are() {
+        for mode in [BOTH, 1, 1 | 2 | 8, 8] {
+            let mut s = through_group_memory(64, mode);
+            s.pair_lanes(BOTH).expect("pairs");
+            assert_eq!(
+                barrier_modes(&s),
+                vec![Some(i64::from(mode))],
+                "mode {mode}"
+            );
+        }
+    }
+
+    /// A module of one console wave whose lanes below 16 run `region` in a per-lane branch
+    /// (the block it is given), with 128 dwords of group memory (`lds`) and the lane's number.
+    fn per_lane_branch(region: impl FnOnce(&mut Module, usize, V, V)) -> Module {
+        let mut m = Module::default();
+        let i32t = m.int(32);
+        let f_lane = m.dx_func("waveGetLaneIndex", Attr::ReadNone, i32t, &[]);
+        let arr = m.array(128, i32t);
+        let lds = m.global("lds", arr, GROUP_SPACE);
+        let (entry, then_b, join_b) = (m.new_block(), m.new_block(), m.new_block());
+        let k_lane = m.i32(WAVE_LANE_INDEX as u32);
+        let lane = m.call(entry, V::Func(f_lane), vec![k_lane]);
+        let k16 = m.i32(16);
+        let cond = m.cmp(entry, pred::IULT, lane, k16);
+        m.terminate(entry, Term::CondBr(cond, then_b, join_b));
+        region(&mut m, then_b, lds, lane);
+        m.terminate(then_b, Term::Br(join_b));
+        m.terminate(join_b, Term::Ret);
+        m
+    }
+
+    /// A group barrier of `mode` in `block`.
+    fn barrier(m: &mut Module, block: usize, mode: u32) {
+        let (i32t, void) = (m.int(32), m.void());
+        let f = m.dx_func("barrier", Attr::NoDuplicate, void, &[i32t]);
+        let (code, mode) = (m.i32(BARRIER as u32), m.i32(mode));
+        m.call(block, V::Func(f), vec![code, mode]);
+    }
+
+    /// A per-lane region runs once for each lane of the thread, so a wait there would be
+    /// reached by only the threads whose lanes take the branch. A fence alone waits for
+    /// nobody and is carried.
+    #[test]
+    fn a_barrier_that_waits_inside_a_per_lane_branch_is_refused() {
+        for mode in [BOTH, 1] {
+            let mut m = per_lane_branch(|m, b, _, _| barrier(m, b, mode));
+            assert_eq!(m.pair_lanes(None), Err(WAIT_IN_REGION), "mode {mode}");
+        }
+        // a mode that is not a constant may wait
+        let mut m = per_lane_branch(|m, b, _, lane| {
+            let (i32t, void) = (m.int(32), m.void());
+            let f = m.dx_func("barrier", Attr::NoDuplicate, void, &[i32t]);
+            let code = m.i32(BARRIER as u32);
+            m.call(b, V::Func(f), vec![code, lane]);
+        });
+        assert_eq!(
+            m.pair_lanes(None),
+            Err(WAIT_IN_REGION),
+            "a mode not a constant"
+        );
+        let mut m = per_lane_branch(|m, b, _, _| barrier(m, b, 8));
+        m.pair_lanes(None)
+            .expect("a fence in a per-lane branch pairs");
+    }
+
+    /// The region runs for the first lane, then for the second: a read after a write in it
+    /// would see the second lane's dword before the second lane wrote it, where the console
+    /// has every lane write before any reads. Writes alone (the two dwords of one
+    /// `ds_write2`), or one atomic, keep the console's order.
+    #[test]
+    fn a_per_lane_branch_that_reads_and_writes_group_memory_is_refused() {
+        let mut m = per_lane_branch(|m, b, lds, lane| {
+            let mine = m.element(b, lds, lane);
+            m.store(b, mine, lane);
+            let one = m.i32(1);
+            let next = m.bin(b, Bin::Add, lane, one);
+            let theirs = m.element(b, lds, next);
+            m.load(b, theirs);
+        });
+        assert_eq!(m.pair_lanes(None), Err(ORDER_IN_REGION));
+        let mut m = per_lane_branch(|m, b, lds, lane| {
+            let k64 = m.i32(64);
+            let high = m.bin(b, Bin::Add, lane, k64);
+            for at in [lane, high] {
+                let p = m.element(b, lds, at);
+                m.store(b, p, lane);
+            }
+        });
+        m.pair_lanes(None).expect("two writes pair");
+        let mut m = per_lane_branch(|m, b, lds, lane| {
+            let p = m.element(b, lds, lane);
+            m.atomic(b, Rmw::Add, p, lane);
+        });
+        m.pair_lanes(None).expect("one atomic pairs");
+        // a byte of the lane's dword: two atomics whose old values nothing reads
+        let mut m = per_lane_branch(|m, b, lds, lane| {
+            let p = m.element(b, lds, lane);
+            let keep = m.i32(0xFFFF_FF00);
+            m.atomic(b, Rmw::And, p, keep);
+            m.atomic(b, Rmw::Or, p, lane);
+        });
+        m.pair_lanes(None)
+            .expect("a byte written by two atomics pairs");
+        // an atomic's old value written elsewhere reads and writes
+        let mut m = per_lane_branch(|m, b, lds, lane| {
+            let p = m.element(b, lds, lane);
+            let old = m.atomic(b, Rmw::Add, p, lane);
+            let k64 = m.i32(64);
+            let high = m.bin(b, Bin::Add, lane, k64);
+            let q = m.element(b, lds, high);
+            m.store(b, q, old);
+        });
+        assert_eq!(m.pair_lanes(None), Err(ORDER_IN_REGION));
+    }
+
+    /// Both lanes of a thread would write one variable of memory other than the group's (a
+    /// thread's own). Group memory is the positive control
+    /// ([`a_group_of_one_console_wave_keeps_its_group_memory_for_each_lane_of_the_pair`]).
+    #[test]
+    fn a_write_to_memory_other_than_the_groups_is_refused() {
+        let mut m = Module::default();
+        let i32t = m.int(32);
+        let f_lane = m.dx_func("waveGetLaneIndex", Attr::ReadNone, i32t, &[]);
+        let own = m.global("own", i32t, 0);
+        let entry = m.new_block();
+        let k_lane = m.i32(WAVE_LANE_INDEX as u32);
+        let lane = m.call(entry, V::Func(f_lane), vec![k_lane]);
+        m.store(entry, own, lane);
+        m.terminate(entry, Term::Ret);
+        assert_eq!(m.pair_lanes(None), Err(OTHER_MEMORY));
+    }
+
+    #[test]
+    fn group_memory_in_a_group_of_several_console_waves_is_refused() {
+        let mut s = through_group_memory(128, BOTH);
+        assert_eq!(
+            s.pair_lanes(BOTH),
+            Err(
+                "lane pairs: not a compute program of whole 64-lane waves, with group memory only in one wave"
+            )
+        );
+        assert_eq!(s.threads, Some([128, 1, 1]), "the shader is left as it was");
+    }
+
+    /// A module of a group of several console waves, as [`Module::pair_lanes`] gets it with
+    /// the dword its host waves count themselves with (`counter`), and `body` in its entry
+    /// block, given that dword's array.
+    fn several_waves(body: impl FnOnce(&mut Module, usize, V)) -> Result<(), Why> {
+        let mut m = Module::default();
+        let i32t = m.int(32);
+        let arr = m.array(1, i32t);
+        let counter = m.global("lds", arr, GROUP_SPACE);
+        let entry = m.new_block();
+        body(&mut m, entry, counter);
+        m.terminate(entry, Term::Ret);
+        m.pair_lanes(Some((counter, 0, BOTH)))
+    }
+
+    /// A group of several console waves keeps nothing in group memory but its counter and
+    /// waits at no barrier of its own: each refused on its own, with the bare module as the
+    /// positive control.
+    #[test]
+    fn a_group_of_several_console_waves_refuses_each_use_of_group_memory() {
+        several_waves(|_, _, _| {}).expect("the bare module pairs");
+        let barrier_only = several_waves(|m, b, _| barrier(m, b, BOTH));
+        assert_eq!(barrier_only, Err(MEMORY), "a barrier");
+        let store_only = several_waves(|m, b, counter| {
+            let zero = m.i32(0);
+            let p = m.element(b, counter, zero);
+            m.store(b, p, zero);
+        });
+        assert_eq!(store_only, Err(MEMORY), "a store to the counter's dword");
+        let other_only = several_waves(|m, _, _| {
+            let i32t = m.int(32);
+            let arr = m.array(4, i32t);
+            m.global("more", arr, GROUP_SPACE);
+        });
+        assert_eq!(other_only, Err(MEMORY), "other group memory");
+END: >>>>>>> upstream/main
+===== crates/larp-shader/src/emit/by_hash/code.rs =====
+---- block at line 1705 ----
+OURS: <<<<<<< HEAD
+    // The phone's screen, the program that draws it (909d7b7af414d9e0, PS_DeferredTextured,
+    // drawn as a mesh, after the phone's body with 68cf7088c42fc83f): its emissive in the
+    // G-buffer (mrt5, RGB9E5-like) is the screen's colour times the lux buffer's second dword
+    // (`s_buffer_load_dword .., s[56:59], 0x4`), 1/L. L is ComputeLuxCompressionInfoSmooth's
+    // level (3fe821a8916a4564: [L, 1/L, 8, 1/8]): it rises with the scene's luminance up to its
+    // cap, 256, and the lighting (TL_PS_*EMISSIVE) multiplies the emissive back by L. On the
+    // screen the phone is then its colour times the exposure alone: readable in the evening
+    // (L 10.7, exposure 0.205), a thousand times darker at noon (L 256, exposure 1.97e-4),
+    // black under its reflection.
+    //
+    // The replacement takes max(1/L, L^1.5/512) in place of 1/L, in both of the program's ways
+    // to the emissive (0x1638 and 0x172c): unchanged up to L = 12 (evening, night), 8 in place
+    // of 1/256 at L = 256, the screen there about twice as bright as in the evening (the
+    // exposure falls about as L^-2.2 between the two measures). L^1.5/512 is taken on the
+    // bits: b + b/2 less 0x24400000 (exact at powers of two, within 8% between them; 0 if that
+    // borrows). Both dwords are loaded into s[6:7], s9 holds b/2: none of the three is read
+    // again after 0x1638 (the only branch from there goes forward). The lux values are
+    // positive, so the unsigned maximum of their bits is that of the numbers. For lack of room,
+    // the channels lose their `v_min_f32 .., 65000`: the `v_med3_f32 .., 0, 65408` after it
+    // still clamps them, at the format's largest value.
+    Code {
+        len: 7040,
+        fnv: 0x9d88_3fda_e7bb_eed0,
+        from: 0x1638,
+        to: 0x166c,
+        every_host: true,
+        words: &[
+            0xF424_019C, // 1638 s_buffer_load_dwordx2 s[6:7], s[56:59], 0x0: L, 1/L
+            0xFA00_0000, // 163c
+            0x7E38_0284, // 1640 v_mov_b32 v28, 4 (the title's)
+            0xBF8C_C07F, // 1644 s_waitcnt lgkmcnt(0)
+            0x9009_8106, // 1648 s_lshr_b32 s9, s6, 1
+            0x8006_0906, // 164c s_add_u32 s6, s6, s9
+            0x8086_FF06, // 1650 s_sub_u32 s6, s6, lit(0x24400000): L^1.5/512
+            0x2440_0000, // 1654
+            0x8506_0680, // 1658 s_cselect_b32 s6, 0, s6
+            0x8486_0706, // 165c s_max_u32 s6, s6, s7
+            0x0E20_2606, // 1660 v_mul_legacy_f32 v16, s6, v19 (the title's at 0x1648)
+            0x0E22_2806, // 1664 v_mul_legacy_f32 v17, s6, v20
+            0x0E24_2C06, // 1668 v_mul_legacy_f32 v18, s6, v22
+        ],
+    },
+    // The same program, its other way (the emissive with the normal packed beside it): the
+    // load (s4 in the title's) into s[6:7]...
+    Code {
+        len: 7040,
+        fnv: 0x9d88_3fda_e7bb_eed0,
+        from: 0x172c,
+        to: 0x1734,
+        every_host: true,
+        words: &[
+            0xF424_019C, // 172c s_buffer_load_dwordx2 s[6:7], s[56:59], 0x0: L, 1/L
+            0xFA00_0000, // 1730
+        ],
+    },
+    // ...and the factor where it is used.
+    Code {
+        len: 7040,
+        fnv: 0x9d88_3fda_e7bb_eed0,
+        from: 0x176c,
+        to: 0x1798,
+        every_host: true,
+        words: &[
+            0xBF8C_C07F, // 176c s_waitcnt lgkmcnt(0)
+            0x9009_8106, // 1770 s_lshr_b32 s9, s6, 1
+            0x8006_0906, // 1774 s_add_u32 s6, s6, s9
+            0x8086_FF06, // 1778 s_sub_u32 s6, s6, lit(0x24400000): L^1.5/512
+            0x2440_0000, // 177c
+            0x8506_0680, // 1780 s_cselect_b32 s6, 0, s6
+            0x8486_0706, // 1784 s_max_u32 s6, s6, s7
+            0x0E26_2606, // 1788 v_mul_legacy_f32 v19, s6, v19 (the title's at 0x1770)
+            0x0E28_2806, // 178c v_mul_legacy_f32 v20, s6, v20
+            0x0E2C_2C06, // 1790 v_mul_legacy_f32 v22, s6, v22
+            0x0E40_3B1B, // 1794 v_mul_legacy_f32 v32, v27, v29 (0x177c)
+BASE: ||||||| ad61e457
+THEIRS: =======
+    // geektechniquestudios (larpcity/larp #2998), via rinsrevenge (VODKA #404).
+    // CS_GenerateRayCoords (022eb4531da1421b), the atmospheric fog's classifier (issue #271,
+    // larp #2998): rectangular patches of the previous frame's sky while panning past a bright
+    // sky. Each group emits a 2x2 block of fog reconstruction tiles into one of two compacted
+    // lists (an atomic reservation, then a store of the packed x:y). The final group can extend
+    // one tile past the visible grid on either axis; a padded lane then takes a list slot, and
+    // valid tiles are left out of the indirect reconstruction work. Padding must never take a
+    // slot from either list: each lane past the grid is masked after the barriers and the
+    // intermediate texture writes and before the reservation, with the same dimensions as the
+    // list stride (s[12:13], the constants at 0xb90). A 16384x16384 D3D12 fog image has at most
+    // 2048x2048 8x8 tiles, so even two lists of width*height entries fit signed 32-bit indices.
+    // Surviving lanes keep the title's list selection, descriptor, index and packed coordinate.
+    // The last instruction keeps its original offset: the code is followed by a PC-relative
+    // lookup table read during the preceding texture work. (crates/larp-shader/tests/
+    // fog_tile_bounds.rs decodes the guard and runs it on synthetic grids.)
+    Code {
+        len: 2240,
+        fnv: 0x344d_95a2_00f6_26b7,
+        from: 0x708,
+        to: 0x718,
+        every_host: true,
+        words: &[
+            0xBF88_002A, // 708 s_cbranch_execz 0x7b4 (the same exit, after the last barrier)
+            0xF424_0318, // 70c s_buffer_load_dwordx2 s[12:13], s[48:51], 0xb90 (width, height)
+            0xFA00_0B90, // 710
+            0xBF8C_C07F, // 714 s_waitcnt lgkmcnt(0)
+        ],
+    },
+    Code {
+        len: 2240,
+        fnv: 0x344d_95a2_00f6_26b7,
+        from: 0x750,
+        to: 0x75c,
+        every_host: true,
+        words: include!("fog_tile_bounds.rs"),
+    },
+    Code {
+        len: 2240,
+        fnv: 0x344d_95a2_00f6_26b7,
+        from: 0x76c,
+        to: 0x780,
+        every_host: true,
+        words: &[
+            0xD501_0002, // 76c v_cndmask_b32 v2, 1, 0, s4 (folds the list-select XOR)
+            0x0011_0081, // 770
+            0xD76F_0000, // 774 v_lshl_or_b32 v0, v0, 16, v5 (packs x:y)
+            0x0415_2100, // 778
+            0x7E02_0280, // 77c v_mov_b32 v1, 0 (an unused output channel)
+        ],
+    },
+    Code {
+        len: 2240,
+        fnv: 0x344d_95a2_00f6_26b7,
+        from: 0x798,
+        to: 0x79c,
+        every_host: true,
+        words: &[
+            0x9304_0D0C, // 798 s_mul_i32 s4, s12, s13 (the list stride)
+END: >>>>>>> upstream/main
+===== crates/larp-shader/src/emit/validator.rs =====
+---- block at line 11 ----
+OURS: <<<<<<< HEAD
+#[cfg(windows)]
+BASE: ||||||| ad61e457
+THEIRS: =======
+use windows_sys::Win32::Foundation::{FreeLibrary, HMODULE};
+END: >>>>>>> upstream/main
+===== crates/larp-shader/src/lib.rs =====
+---- block at line 163 ----
+OURS: <<<<<<< HEAD
+    "LARP_NAN_SCRUB",
+BASE: ||||||| ad61e457
+THEIRS: =======
+    "LARP_MESH_THREAD_BOUNDS",
+    "LARP_NEXTGEN_CODEGEN",
+END: >>>>>>> upstream/main
+---- block at line 176 ----
+OURS: <<<<<<< HEAD
+    "LARP_RT_MISS",
+    "LARP_SOFT_RT",
+BASE: ||||||| ad61e457
+THEIRS: =======
+    "LARP_PROMOTE_BINDINGS",
+    "LARP_PROMOTE_CBVS",
+    "LARP_PROMOTE_SAMPLERS",
+    "LARP_PROMOTE_SRVS",
+    "LARP_PROMOTE_TABLE_SRVS",
+    "LARP_PROMOTE_TABLE_UAVS",
+    "LARP_REMATERIALIZE",
+    "LARP_ROOT_BUDGET_GUARD",
+    "LARP_SCHED_LOADS",
+END: >>>>>>> upstream/main
