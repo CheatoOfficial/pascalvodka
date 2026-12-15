@@ -35,6 +35,18 @@ struct BindlessCBV_1_1_1
 // the heap view (the raw view of the title's graphics heap as the card reads it in place, at the view heap
 // slot after the null slot that ends the title's slots) at the offset in its low 28 bits times 16; otherwise
 // the dword is the slot of a raw view that begins at them. Row `row` of them (16 bytes).
+// Cards below ray-tracing tier 1.1 trace every shadow ray as a miss (LARP_RT_MISS).
+// Returning full visibility (1.0) left every local light unshadowed, so the
+// temporally reprojected volumetric shafts reached through geometry and
+// shimmered at night (issue #30). The shadow-mask atlas stores
+// round(63 * sqrt(v)) << 2, so 0.25 reads as about half visibility, on surfaces
+// and in the shafts alike. A real hit remains unattenuated; the real RT path
+// keeps 1.0 on a miss.
+#ifdef LARP_RT_MISS
+static const uint LARP_MISS_VISIBILITY_BITS = 1048576000u; // 0.25f
+#else
+static const uint LARP_MISS_VISIBILITY_BITS = 1065353216u; // 1.0f
+#endif
 static const uint HEAP_VIEW_SLOT = 606783u;
 float4 table_cbv(uint e, uint row)
 {
