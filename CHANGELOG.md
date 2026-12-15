@@ -30,6 +30,17 @@
 - **GTX10 launcher fix:** an explicit `LARP_SKIP_SHADOW_MESH=0` is no longer
   overwritten by the saved `GTX10_OMBRES=far` config; the saved config now
   uses `0` too.
+- **Night light flicker (issue #30):** the five local-light shadow-ray miss
+  forms returned full visibility for every ray, so every lamp was unshadowed
+  and the temporally reprojected volumetric shafts reached through geometry and
+  shimmered. Under `LARP_RT_MISS` the shadow-mask atlas now stores 0.25
+  visibility (about half after the atlas's sqrt rounding); real ray-tracing
+  cards keep 1.0 on a miss. This is the emit/miss-form seam the 0.8.2 note
+  called for.
+- **Phone / lighting cap (PR #36, hofnim):** `909d7b7af414d9e0` (the phone
+  screen, `PS_DeferredTextured`) now uses `max(1/L, L^1.5/512)` instead of
+  `1/L` for its emissive, keeping the phone readable in daylight without the
+  blown-out light cap. Applied on top of v0.7.5.
 - **Tests:** the workspace suite is green. The upstream v0.7.2 golden-hash
   guard is ignored because this fork's translator and replacements
   intentionally differ, and one hardware ray-query test is ignored while the
