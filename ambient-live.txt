@@ -10,4 +10,4 @@ calm=0.7
 knee=0
 evsoft=1
 most=12
-night=0.6
+night=0.9

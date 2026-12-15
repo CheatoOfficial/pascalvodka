@@ -36,7 +36,10 @@
   shimmered. Under `LARP_RT_MISS` the shadow-mask atlas now stores 0.25
   visibility (about half after the atlas's sqrt rounding); real ray-tracing
   cards keep 1.0 on a miss. This is the emit/miss-form seam the 0.8.2 note
-  called for.
+  called for. The shipped `ambient-live.txt` raises `night` to 0.9 to keep
+  night surfaces readable with the attenuated local lights (validated on the
+  GTX 1080 Ti at Crossroad Park: signs and storefronts lit, lamp glow compact,
+  no starbursts).
 - **Phone / lighting cap (PR #36, hofnim):** `909d7b7af414d9e0` (the phone
   screen, `PS_DeferredTextured`) now uses `max(1/L, L^1.5/512)` instead of
   `1/L` for its emissive, keeping the phone readable in daylight without the
