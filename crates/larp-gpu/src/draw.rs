@@ -6902,9 +6902,10 @@ impl State {
     /// slots (`HostHeap::mirror`).
     fn ambient(&self, list: &HostList, p: &HostPipeline, role: crate::ambient::Role) -> bool {
         use crate::ambient::{AIR, DEPTH, LIGHT, MISS_DEPTH, MISS_LIGHT, MissNote, RADIANCE, Role, Views};
-        let Some(t) = p.stages.first().map(|s| s.translated()) else {
+        let Some(stage) = p.stages.first() else {
             return false;
         };
+        let t = stage.translated();
         // Which surfaces the miss program's rays are of (its first root
         // constant): water's reflections are left as they are (the depth
         // here is of what lies under it); the alpha layer unless
@@ -6919,7 +6920,7 @@ impl State {
         }
         // The host slot of a title table entry the program reads (made from
         // the title's record), with its resource's description.
-        let at_slot = |slot: u8, offset: u32| -> Option<(View, u32, &'static crate::descriptor::host::HostHeap)> {
+        let at_slot = |kind: ResourceType, slot: u8, offset: u32| -> Option<(View, u32, &'static crate::descriptor::host::HostHeap)> {
             let Some(&Root::Table(table)) = self.roots_ref(true).get(usize::from(slot)) else {
                 return None;
             };
@@ -6927,6 +6928,49 @@ impl State {
             let heap = self.heap_of(handle).filter(|h| !h.samplers())?;
             let host = heap.host()?;
             let index = heap.index(handle)?;
+            if role == Role::Resolve && offset.is_multiple_of(8) {
+                let entry = offset / 8;
+                let (singles, bundle) = match kind {
+                    ResourceType::Uav => (&stage.promoted_table_uavs, &stage.promoted_uav_bundle),
+                    _ => (&stage.promoted_table_srvs, &stage.promoted_bundle),
+                };
+                let shape = singles
+                    .iter()
+                    .find_map(|&(_, s, e, shape, _)| ((s, e) == (slot, entry)).then_some(shape))
+                    .or_else(|| {
+                        bundle.as_ref()?.entries.iter().find_map(|&(_, _, s, e, shape)| {
+                            ((s, e) == (slot, entry)).then_some(shape)
+                        })
+                    });
+                if let Some(encoded_shape) = shape {
+                    // Promoted bindings bypass the standing list. Reuse the staged
+                    // descriptor or the list-owned source of the promoted binding.
+                    use crate::descriptor::{DecodedRecord, record_from_words, stage};
+                    let heap_key = std::ptr::from_ref(heap) as usize;
+                    if self.heaps[0] == 0 || !std::ptr::eq(heap, crate::descriptor::heap(self.heaps[0] as This)) {
+                        return None;
+                    }
+                    let record = table_record(table, entries_in(heap, table), entry);
+                    let DecodedRecord::Staged(record) = record_from_words(record)? else {
+                        return None;
+                    };
+                    let (shape, cache_shape) = if kind == ResourceType::Uav {
+                        let uav_shape = (encoded_shape & 0x3F) | crate::descriptor::host::UAV_SHAPE;
+                        (uav_shape, uav_shape)
+                    } else {
+                        (encoded_shape & 0x7F, encoded_shape)
+                    };
+                    if self.last_staged_heap == (heap_key, true)
+                        && let Some(taken) = stage::find(&record, &self.live)
+                        && host.slot_shape(taken.index()) == shape
+                    {
+                        return Some((taken.view().clone(), taken.index(), host));
+                    }
+                    let cached = self.table_srv_slot_cache.get(&(heap_key, record.i, record.generation, cache_shape))?;
+                    let view = crate::descriptor::view_of_record(&record)?;
+                    return Some((view, cached.slot, host));
+                }
+            }
             if index < host.count()
                 && let Some(view) = host.mirror(index, handle, true)
             {
@@ -6955,7 +6999,7 @@ impl State {
             t.used.iter().find(|u| {
                 u.kind == kind && u.root == RootType::Table && (u.slot, u.table_offset_dwords) == (slot, offset)
             })?;
-            let (view, index, host) = at_slot(slot, offset)?;
+            let (view, index, host) = at_slot(kind, slot, offset)?;
             let view = crate::descriptor::host::placed_texture(&view).unwrap_or(view);
             let resource = match view {
                 View::Shader(r, _) | View::Unordered(r, ..) => r,
@@ -7040,7 +7084,7 @@ impl State {
         if role == Role::Resolve
             && crate::ambient::neutral_level().is_some()
             && let Some((desc, handle)) = image.as_ref()
-            && at_slot(at.0, at.1).is_some_and(|(v, ..)| match crate::descriptor::host::placed_texture(&v).unwrap_or(v) {
+            && at_slot(ResourceType::Uav, at.0, at.1).is_some_and(|(v, ..)| match crate::descriptor::host::placed_texture(&v).unwrap_or(v) {
                 View::Unordered(_, _, words) => crate::ambient::neutral_uav(words.as_ref()),
                 _ => false,
             })
