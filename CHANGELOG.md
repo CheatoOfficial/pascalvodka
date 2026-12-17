@@ -1,3 +1,17 @@
+## Unreleased - flicker and ghosting fix, FSR native at 1080
+
+- **Lighting no longer flickers or leaves ghost silhouettes** (#47, #54, #57).
+  The indirect-light stand-in could not find the lighting image on ~3 of 4
+  frames: the image sits on a promoted descriptor binding that the lookup
+  did not search. Shadows alternated between lit and black, and frame
+  smoothing smeared that into dark silhouettes and jagged bands on camera
+  turns. `ambient=0` only hid it by turning shadows black; keep `ambient=6`.
+  Measured on the GTX 1080 Ti: failed resolves from ~75% to 0. Write-up and
+  regression check: `docs/ambient-resolve-regression.md`.
+- **FSR native renders the full 1920x1080.** It rendered 1920x1072 (16-pixel
+  grid) and stretched it to 1080; it now uses the output size, as DLSS native
+  already did.
+
 ## 0.9.0 - Upstream VODKA v0.7.5
 
 - **Rebased on upstream VODKA v0.7.5** (103 commits, 300 files over our

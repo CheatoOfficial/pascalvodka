@@ -1,5 +1,7 @@
 # Visual regression checks
 
+Known regression with a one-line log check: [indirect-light resolve flicker and ghosting](ambient-resolve-regression.md). Check it first when shadows flicker or dark silhouettes trail on camera turns.
+
 Every performance comparison needs a separate rendering check. Faster frames can result from lost draws, missing textures or disabled effects. Keep the timing run free of capture, replay recording, debug layers and shader diagnostics. The timing and visual runs answer different questions.
 
 ## Collect three private runs
