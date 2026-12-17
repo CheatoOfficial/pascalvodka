@@ -35,7 +35,9 @@ The other roles follow on their own line, only when any of them ran (`air` and t
 larp_gpu::draw: stand-in: the other roles over 5 s radiance_ran=… radiance_failed=… air_ran=… air_failed=… miss_ran=… miss_failed=…
 ```
 
-Water's miss rays are left alone on purpose and are not counted as failures. Any steady `*_failed` in world is this bug in that role.
+Water's miss rays are left alone on purpose and are not counted as failures. A steady `radiance_failed` or `miss_failed` in world is this bug in that role.
+
+`air_ran=0` with `air_failed` equal to every air dispatch is a different, older gap, and normal on every build so far. It is not this bug. The title's air program (`b7de1a805fbbac3c`) has a 3D R11G11B10 image the stand-in writes, but that image sits at no table entry the stand-in reads (its log line `no stand-in for the indirect light: other tables role=Air` shows `Uav(1, 32) -`). None of 181 logs up to 2026-12-18 has an Air `first pass recorded`. Only a change from `air_ran=0` to some value matters.
 
 The live watchdog (`watch-24-7.ps1`) prints `resolve ran N failed M` on every TICK. It raises `WARN REGRESSION` when more than 10% fail.
 
