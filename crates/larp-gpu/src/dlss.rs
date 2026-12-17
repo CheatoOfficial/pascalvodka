@@ -427,8 +427,11 @@ pub fn render_size(width: i32, height: i32) -> (i32, i32) {
 fn scaled_size(width: i32, height: i32, scale: f32, backend: u32) -> (i32, i32) {
     // Scaled render targets must agree with the number of full 16x16 tiles.
     // For example, 3440x1440 Balanced rounded to 1995x835 in 0.6.2 (#807).
-    // Native DLAA uses the output rectangle itself, including 1080-line modes.
-    let unit = if backend == DLSS && scale == 1.0 { 1 } else { GRID };
+    // Native DLAA and FSR's native AA use the output rectangle itself,
+    // including 1080-line modes: on the grid, FSR native rendered 1920x1072
+    // and stretched it to 1920x1080 (a soft, 0.7% vertical scale).
+    let native = scale == 1.0 && (backend == DLSS || backend == FSR);
+    let unit = if native { 1 } else { GRID };
     let side = |output: i32| {
         let lines = (f64::from(output) * f64::from(scale) / f64::from(unit)).round() as i32;
         lines.min(output / unit).max(1) * unit
@@ -2272,6 +2275,16 @@ mod tests {
         }
         assert_eq!(rendered(3840, 2160, 1.0, DLSS), (3840, 2160));
         assert_eq!(rendered(3440, 1440, 0.9, FSR), scaled_size(3440, 1440, 0.9, FSR));
+    }
+
+    #[test]
+    fn fsr_native_renders_the_whole_output() {
+        // 1920x1072 stretched to 1920x1080 on the 16-pixel grid before.
+        assert_eq!(rendered(1920, 1080, 1.0, FSR), (1920, 1080));
+        assert_eq!(rendered(2560, 1440, 1.0, FSR), (2560, 1440));
+        // Scaled FSR stays on whole tiles.
+        let (w, h) = rendered(1920, 1080, 0.77, FSR);
+        assert_eq!((w % 16, h % 16), (0, 0));
     }
 
     #[test]
