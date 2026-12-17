@@ -12,6 +12,8 @@ The indirect-light stand-in (`State::ambient` in `crates/larp-gpu/src/draw.rs`, 
 
 The fix looks promoted bindings up in the stage's promoted tables (`promoted_table_srvs` / `promoted_table_uavs` / bundles), reusing the staged descriptor or the cached slot.
 
+`4b45fe80` did this for the resolve only. The other three roles (`Radiance`, `Air`, `Miss`) read their images through the same `at_slot` and miss them the same way when they are promoted, with nothing logging it. Since `fix/ambient-all-roles` the promoted lookup runs for every role, and the other roles are counted (next section). The other fork (vodka-legacy #128, `a6bac012`) fixed the same bug the other way round, by never promoting the ambient programs' bindings.
+
 ## Detect it (one log line)
 
 The renderer logs this every 5 s:
@@ -27,6 +29,14 @@ larp_gpu::draw: stand-in: the resolve's dispatches over 5 s direct=… indirect=
 
 `ran=0 failed=0` means the stand-in is off (`ambient=0`), so the check tells you nothing.
 
+The other roles follow on their own line, only when any of them ran (`air` and the miss rays' are off unless set):
+
+```
+larp_gpu::draw: stand-in: the other roles over 5 s radiance_ran=… radiance_failed=… air_ran=… air_failed=… miss_ran=… miss_failed=…
+```
+
+Water's miss rays are left alone on purpose and are not counted as failures. Any steady `*_failed` in world is this bug in that role.
+
 The live watchdog (`watch-24-7.ps1`) prints `resolve ran N failed M` on every TICK. It raises `WARN REGRESSION` when more than 10% fail.
 
 ## Check a candidate build
@@ -38,7 +48,7 @@ The live watchdog (`watch-24-7.ps1`) prints `resolve ran N failed M` on every TI
 ## Recover if it comes back
 
 1. Check the log line above first. If `failed` is high, it is this bug, not frame generation or shaders.
-2. Look for whatever changed how the resolve's bindings are made: descriptor promotion, root-signature layout, or a replaced resolve shader. Check `at_slot` in `State::ambient` still reaches the promoted tables for `Role::Resolve`.
+2. Look for whatever changed how the resolve's bindings are made: descriptor promotion, root-signature layout, or a replaced resolve shader. Check `at_slot` in `State::ambient` still reaches the promoted tables, for every role.
 3. Stopgap for users: swapping `shader-replace\34fb51b8a0312e82.compute.dxil` back to 0.8.2's file also stopped it (#57), most likely because the old shader does not read the promoted binding. Use it only as a stopgap, not as the fix.
 4. Roll back the live install from `E:\LarpVodka\backup\` (keep the exe and `ambient-live.txt` together).
 

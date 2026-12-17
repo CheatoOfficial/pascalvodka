@@ -3985,8 +3985,46 @@ fn ambient_count(which: usize) {
             *last = Some(now);
             let [direct, indirect, ran, failed] = [0, 1, 2, 3].map(|i| AMBIENT_COUNTS[i].swap(0, Ordering::Relaxed));
             tracing::info!(direct, indirect, ran, failed, "stand-in: the resolve's dispatches over 5 s");
+            let [[radiance_ran, radiance_failed], [air_ran, air_failed], [miss_ran, miss_failed]] =
+                [0, 1, 2].map(|r| [0, 1].map(|k| AMBIENT_ROLE_COUNTS[r][k].swap(0, Ordering::Relaxed)));
+            if radiance_ran + radiance_failed + air_ran + air_failed + miss_ran + miss_failed > 0 {
+                tracing::info!(
+                    radiance_ran,
+                    radiance_failed,
+                    air_ran,
+                    air_failed,
+                    miss_ran,
+                    miss_failed,
+                    "stand-in: the other roles over 5 s"
+                );
+            }
         }
         None => *last = Some(now),
+    }
+}
+
+/// The other roles' stand-ins over the same 5 s, recorded and found no image:
+/// Radiance, Air and Miss in that order. Before every role looked up promoted
+/// images, a role whose images were promoted failed here silently, as the
+/// resolve did before 4b45fe80.
+static AMBIENT_ROLE_COUNTS: [[AtomicU64; 2]; 3] = [const { [const { AtomicU64::new(0) }; 2] }; 3];
+
+/// Index of a role other than the resolve in [`AMBIENT_ROLE_COUNTS`].
+fn ambient_role_index(role: crate::ambient::Role) -> Option<usize> {
+    use crate::ambient::Role;
+    match role {
+        Role::Resolve => None,
+        Role::Radiance => Some(0),
+        Role::Air => Some(1),
+        Role::Miss => Some(2),
+    }
+}
+
+/// A stand-in of `role` other than the resolve, recorded (`ran`) or not. Logged
+/// with the resolve's line ([`ambient_count`]).
+fn ambient_role_count(role: crate::ambient::Role, ran: bool) {
+    if let Some(i) = ambient_role_index(role) {
+        AMBIENT_ROLE_COUNTS[i][usize::from(!ran)].fetch_add(1, Ordering::Relaxed);
     }
 }
 
@@ -6825,14 +6863,21 @@ impl State {
                 ambient_count(0);
             }
             if crate::ambient::on(role) && ![x, y, z].contains(&0) {
-                if self.ambient(list, p, role) {
+                // Water's miss rays are left alone on purpose: not a failure.
+                let counted = role != crate::ambient::Role::Miss || {
+                    let layer = self.miss_layer(p);
+                    layer == crate::ambient::MISS_OPAQUE
+                        || (crate::ambient::specular_alpha() && layer == crate::ambient::MISS_ALPHA)
+                };
+                let ran = self.ambient(list, p, role);
+                if ran {
                     self.host_pipeline = 0;
                     self.host_roots[1] = 0;
-                    if resolve {
-                        ambient_count(2);
-                    }
-                } else if resolve {
-                    ambient_count(3);
+                }
+                if resolve {
+                    ambient_count(if ran { 2 } else { 3 });
+                } else if counted {
+                    ambient_role_count(role, ran);
                 }
             }
         }
@@ -6928,7 +6973,10 @@ impl State {
             let heap = self.heap_of(handle).filter(|h| !h.samplers())?;
             let host = heap.host()?;
             let index = heap.index(handle)?;
-            if role == Role::Resolve && offset.is_multiple_of(8) {
+            // Every role, not only the resolve: a promoted image bypasses the
+            // standing list for each of them alike, and the host heap's mirror
+            // then misses it (docs/ambient-resolve-regression.md).
+            if offset.is_multiple_of(8) {
                 let entry = offset / 8;
                 let (singles, bundle) = match kind {
                     ResourceType::Uav => (&stage.promoted_table_uavs, &stage.promoted_uav_bundle),
