@@ -1,3 +1,15 @@
+## 0.9.3 - daylight phone boost halved (no outdoor overexposure on default exposure/gamma)
+
+- **Phone screen no longer over-exposes outdoors on default settings** (#72).
+  0.9.2's `max(1/L, L^1.5/1024)` gave a factor of 4 at L 256. With the title's
+  default exposure/gamma (exposure 0, gamma 20 - what Run-Pascal.cmd players
+  have) bright phone screens clipped to white with a glow around the handset,
+  while the GTX 1080 Ti profile with exposure -0.5 / gamma 15 looked fine. The
+  scoped phone-screen ramp is now `max(1/L, L^1.5/2048)`: unchanged below
+  L = 21 (night), 2 at L 256 (0.10 linear at noon), half the previous boost,
+  still well above PR #36's 1/64 cap and still applied only to the
+  `(5cbcffe7dfa18da4, 909d7b7af414d9e0)` phone pair.
+
 ## 0.9.2 - phone boost scoped to the phone (fixes blown-out lamps / taillights)
 
 - **Daylight phone fix is now applied only to the phone screen.** 0.9.1 applied
