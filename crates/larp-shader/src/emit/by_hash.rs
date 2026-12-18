@@ -53,6 +53,24 @@ pub(crate) struct Code {
 /// The table.
 pub(crate) const CODE: &[Code] = include!("by_hash/code.rs");
 
+/// The phone screen's rules, applied only when [`with_phone_emissive`] is active (the
+/// `5cbcffe7dfa18da4` + `909d7b7af414d9e0` pipeline pair). Other pipelines using the 909d
+/// pixel program (lamps, taillights, other screens) keep the title's stock 1/L.
+const PHONE_EMISSIVE: &[Code] = &include!("by_hash/phone_emissive.rs");
+
+thread_local! {
+    static PHONE_EMISSIVE_ON: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with the phone-screen emissive rules active on this thread (scoped to the phone
+/// pipeline's translation; no other shader translation sees them).
+pub(crate) fn with_phone_emissive<R>(f: impl FnOnce() -> R) -> R {
+    let previous = PHONE_EMISSIVE_ON.with(|on| on.replace(true));
+    let result = f();
+    PHONE_EMISSIVE_ON.with(|on| on.set(previous));
+    result
+}
+
 /// The replacement of CS_DefragHeap_ComputeRelocations' scan (0xcc..0x5dc), for the two builds
 /// of the program in [`CODE`]: see the comment of the first.
 const DEFRAG_SCAN: &[u32] = include!("by_hash/defrag_scan.rs");
@@ -162,7 +180,12 @@ fn code_rules_with(
 
 /// Apply the active rules to the program's GFX10 code as stored.
 pub(crate) fn replace_code(code: &mut [u8]) {
-    let rules: Vec<&Code> = code_rules(code).collect();
+    let len = code.len();
+    let fnv = code_key(code);
+    let phone = PHONE_EMISSIVE_ON.with(|on| on.get());
+    let rules: Vec<&Code> = code_rules_for(len, fnv)
+        .chain(PHONE_EMISSIVE.iter().filter(move |r| phone && r.len == len && r.fnv == fnv))
+        .collect();
     apply_code_rules(code, rules);
 }
 

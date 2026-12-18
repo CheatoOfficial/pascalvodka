@@ -627,6 +627,14 @@ pub fn translate(container: &[u8]) -> Result<HostShader, ShaderError> {
     first
 }
 
+/// [`translate`] with the daylight phone-screen emissive rules active. Used only for the
+/// phone's own pipeline pair `(5cbcffe7dfa18da4 mesh, 909d7b7af414d9e0 pixel)`; every other
+/// program or pipeline using 909d keeps the title's stock code so lamps, taillights and other
+/// screens are not over-brightened.
+pub fn translate_phone_emissive(container: &[u8]) -> Result<HostShader, ShaderError> {
+    by_hash::with_phone_emissive(|| translate(container))
+}
+
 /// [`translate`] with the forms of the host's wave size (or those [`lower::with_forced_wave32`]
 /// asks for).
 fn translate_for_host(container: &[u8]) -> Result<HostShader, ShaderError> {
@@ -656,6 +664,12 @@ pub fn link_pixel(original: &[u8], quad: bool, lean: bool) -> Result<HostShader,
         let emit = || if quad { translate_quad_masked(original) } else { translate(original) };
         if lean { with_promote_cbvs_disabled(emit) } else { emit() }
     })
+}
+
+/// [`link_pixel`] with the phone-screen emissive rules active, for the `5cbcffe7dfa18da4` +
+/// `909d7b7af414d9e0` pair only.
+pub fn link_pixel_phone(original: &[u8], quad: bool, lean: bool) -> Result<HostShader, ShaderError> {
+    by_hash::with_phone_emissive(|| link_pixel(original, quad, lean))
 }
 
 /// Oversized mesh stages cache a depth-only form. A color pipeline must

@@ -1064,6 +1064,43 @@ impl HostPipeline {
                 }
             }
         }
+        // The daylight phone-screen emissive boost is scoped to the phone's own mesh/pixel
+        // pair (5cbcffe7dfa18da4 + 909d7b7af414d9e0). Other pipelines using 909d (lamps,
+        // taillights, other screens) keep the title's stock translation.
+        if stages.len() >= 2 && !lean && !fallback && !stages[1].2 {
+            let (first, pixel) = (stages[0].0, stages[1].0);
+            if pixel.stage == "pixel"
+                && first.hash == "5cbcffe7dfa18da4"
+                && pixel.hash == "909d7b7af414d9e0"
+                && !pixel.container.is_empty()
+            {
+                static PHONE_PIXEL: std::sync::OnceLock<Option<Arc<[u8]>>> = std::sync::OnceLock::new();
+                let phone = PHONE_PIXEL.get_or_init(|| {
+                    let host = if mesh.is_some() {
+                        larp_shader::emit::link_pixel_phone(&pixel.container, false, lean)
+                    } else {
+                        larp_shader::emit::translate_phone_emissive(&pixel.container)
+                    };
+                    match host {
+                        Ok(h) => {
+                            tracing::info!(
+                                mesh = %first.hash,
+                                pixel = %pixel.hash,
+                                "phone screen: daylight emissive boost applied to this pipeline only"
+                            );
+                            Some(Arc::from(h.dxil))
+                        }
+                        Err(e) => {
+                            tracing::warn!(%e, "phone screen: emissive translation failed; stock shader kept");
+                            None
+                        }
+                    }
+                });
+                if let Some(bytes) = phone {
+                    dxils[1] = Some(Arc::clone(bytes));
+                }
+            }
+        }
         if compute.is_none() && g.is_none() {
             return refuse("graphics state not kept (plain description)", shaders);
         }

@@ -14,7 +14,9 @@ The GTX 10 pack replaced `1/L` with `max(1/L, L^1.5/512)`: factor 8 at L 256 (re
 
 ## Fix
 
-Restore the ramp with half the old pack strength: `factor = max(1/L, L^1.5/1024)`.
+Restore the ramp with half the old pack strength: `factor = max(1/L, L^1.5/1024)` — **scoped to the phone screen pipeline only**.
+
+The 909d pixel program is shared: the same deferred-textured pixel shader also draws lamps, taillights and other emissive props (its lamp path). Applying the ramp to every 909d pipeline (0.9.1) made lamps and taillights blow out into huge glare/flare at dusk. Since 0.9.2 the rules live in `by_hash/phone_emissive.rs`, separate from `CODE`, and are enabled by `larp_shader::emit::translate_phone_emissive` / `link_pixel_phone` only for the phone's `(mesh 5cbcffe7dfa18da4, pixel 909d7b7af414d9e0)` pair (gated in `larp-gpu/src/pipeline/host.rs`). Every other 909d draw keeps the title's stock `1/L`.
 
 - Unchanged below L = 16 (night and true evening), so night looks the same as stock.
 - 4 at L 256 instead of 1/64 (256x brighter at noon) or 8 (the pack): noon screen luminance is about 0.20, matching evening (0.205).

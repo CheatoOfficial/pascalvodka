@@ -1,3 +1,14 @@
+## 0.9.2 - phone boost scoped to the phone (fixes blown-out lamps / taillights)
+
+- **Daylight phone fix is now applied only to the phone screen.** 0.9.1 applied
+  the `max(1/L, L^1.5/1024)` emissive ramp to every pipeline using pixel program
+  `909d7b7af414d9e0`, which also draws lamps, taillights and other emissive
+  props; bright lights could blow out into huge glare/flare at dusk (reported
+  right after 0.9.1). The boost now applies only to the phone's own
+  `(mesh 5cbcffe7dfa18da4, pixel 909d7b7af414d9e0)` pipeline pair; every other
+  909d draw keeps the title's stock `1/L`. The phone remains readable in
+  daylight, and lamps/taillights behave as they should.
+
 ## 0.9.1 - flicker and ghosting fix, FSR native at 1080, daylight phone
 
 - **Lighting no longer flickers or leaves ghost silhouettes** (#47, #54, #57).
@@ -14,7 +25,9 @@
 - **Phone screen readable in daylight again.** PR #36's 1/64 emissive cap left
   `909d7b7af414d9e0` at 4x exposure (~0.0008 linear at noon against 0.205 in
   the evening), so the phone was nearly black in daylight and at bright
-  sunsets (#58, #39). The ramp is restored at half the old pack strength,
+  sunsets (#58, #39). (0.9.1 applied this boost to every 909d pipeline, which
+  could blow out lamps/taillights; 0.9.2 scopes it to the phone screen pair
+  only.) The ramp is restored at half the old pack strength,
   `max(1/L, L^1.5/1024)`: unchanged at night, 4 at L=256 giving about 0.20
   linear at noon (matches evening), half the pack's peak so bright screens do
   not clip. Measured live on the GTX 1080 Ti (7:40 p.m., ambient=6): phone
