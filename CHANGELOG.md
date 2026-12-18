@@ -1,3 +1,19 @@
+## 0.9.5 - delay-load hook pins the mesh proxy against a mod-loaded System32 d3d12.dll
+
+- **The mesh shader proxy stays bound even when a mod loads System32's
+  `d3d12.dll`** (#79). 0.9.4 preloaded the proxy by full path, and the
+  reporter's 0.9.4 log showed `preloaded ... patch=true`, yet it still logged
+  `patch=false` and rendered the empty world whenever `ViceHook`/`Kerosene`
+  loaded; renaming `mods\` made it render. Once both modules with base name
+  `d3d12.dll` are loaded, a later load by name is not predictable, so the
+  layer's delay-loaded `d3d12.dll` imports still bound to System32's module.
+  0.9.5 exports the MSVC delay-load notify hook (`__pfnDliNotifyHook2`,
+  `apps/larp/src/delayload.rs`): for `d3d12.dll` it returns the proxy's module
+  handle loaded by full path (`larp_gpu::mesh_proxy_module`), so every
+  delay-loaded D3D12 import resolves through the proxy regardless of mods,
+  plugins or overlays. `meshemu::export` reads the same handle. Startup log:
+  `mesh shaders: loaded the d3d12.dll beside the exe path=... patch=true`.
+
 ## 0.9.4 - mesh shader proxy loads before mods and overlays
 
 - **The mesh shader proxy now loads before any mod, overlay or hook can claim

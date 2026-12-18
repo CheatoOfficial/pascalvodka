@@ -6,6 +6,8 @@
 mod agility;
 mod census;
 mod copyback;
+#[cfg(windows)]
+mod delayload;
 mod first_person_fov;
 mod heap_events;
 mod hooks;

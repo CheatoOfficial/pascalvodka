@@ -1,6 +1,6 @@
 # Mesh shader proxy skipped when another module loaded `d3d12.dll` first
 
-Fixed in 0.9.4. Reported as #76 on a GTX 1070, and the same install explanation as #71.
+Fixed in 0.9.4 (preload) and 0.9.5 (delay-load notify hook). Reported as #76 and #79 on a GTX 1070.
 
 ## Symptom
 
@@ -19,14 +19,19 @@ Re-extracting the complete zip over the folder does not change it.
 
 ## Fix
 
-- `larp_gpu::preload_mesh_proxy()` (`crates/larp-gpu/src/meshemu.rs`, called at the top of the Run branch in `apps/larp/src/main.rs`, before `mods::load_mods()`) loads `<exe folder>\d3d12.dll` by full path with `LoadLibraryW`, so it is the first `d3d12.dll` bound by name.
-- `meshemu::export` now looks up `MeshemuSkips` / `MeshemuCorner` on the module that `LoadLibraryA("d3d12.dll")` resolves to (the one the delay-loaded imports actually use), not just on a full-path handle.
-- Startup log: `mesh shaders: preloaded the d3d12.dll beside the exe before mods patch=true`, then the usual `mesh shaders: ... is loaded: mesh draws are emulated patch=true`.
+0.9.4 first preloaded the proxy by full path, but #79 showed that is not enough: with `ViceHook`/`Kerosene` loaded, the 0.9.4 log had `preloaded ... patch=true` and later `patch=false`, and the device was still made without mesh shaders. Once **both** System32's and the proxy's `d3d12.dll` are loaded, a later load by base name is not predictable, so the delay-loaded D3D12 imports bound to System32's module.
+
+0.9.5 adds the MSVC delay-load notify hook in `apps/larp/src/delayload.rs`:
+
+- `__pfnDliNotifyHook2` answers `dliNotePreLoadLibrary` for `d3d12.dll` with `larp_gpu::mesh_proxy_module()`: the module handle of `<exe folder>\d3d12.dll` loaded by full path (`crates/larp-gpu/src/meshemu.rs`, cached in a `OnceLock`). Every delay-loaded D3D12 import is resolved through that handle by `delayimp.lib`, no matter what a mod, plugin or overlay loaded first.
+- `larp_gpu::preload_mesh_proxy()` (called at the top of the Run branch in `apps/larp/src/main.rs`, before `mods::load_mods()`) loads the same cached module early, so it is also the first `d3d12.dll` in the process.
+- `meshemu::export` looks up `MeshemuSkips` / `MeshemuCorner` on that same handle, so `patch()` reflects the proxy the imports are actually using.
+- Startup log: `mesh shaders: loaded the d3d12.dll beside the exe path=... patch=true`, then the usual `mesh shaders: ... is loaded: mesh draws are emulated patch=true`.
 
 ## Check
 
-1. Launch on a GTX 10 card. The log must show the preload line with `patch=true` and the later `patch=true` line.
-2. If it still says `patch=false`, a module loaded System32's `d3d12.dll` before `vodka.exe` reached `main` (for example an OS-level injector). Rename `mods\` temporarily and check the log; report what says `preloaded ... patch=false` or `could not preload`.
+1. Launch on a GTX 10 card, with `mods\` present. The log must show `loaded the d3d12.dll beside the exe ... patch=true`, `host device: mesh shaders supported=true`, and the later `... is loaded: mesh draws are emulated patch=true`.
+2. If it still says `patch=false`, check `mesh shaders: could not load the d3d12.dll beside the exe` (file missing/unreadable) or `patch=false` on the load line (beside `vodka.exe` is not the mesh proxy). Rename `mods\` temporarily to isolate a plugin and report the log.
 3. In the world, mesh draws render and `pipeline::host` logs no `none for this pipeline, the host GPU has no mesh shaders` warnings.
 
 ## Workaround before 0.9.4

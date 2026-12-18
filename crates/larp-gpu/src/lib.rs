@@ -223,10 +223,17 @@ pub use watch::{
 };
 
 /// Loads the mesh shader proxy (`d3d12.dll` beside the exe) before mods or
-/// the title can load System32's `d3d12.dll` by name first (#76). See
-/// `meshemu::preload`.
+/// the title start (#76). See `meshemu::preload`.
 pub fn preload_mesh_proxy() {
     meshemu::preload();
+}
+
+/// The mesh shader proxy's module handle (`d3d12.dll` beside the exe, loaded
+/// by full path), 0 when absent. The delay-load hook in `apps/larp` returns
+/// it for `d3d12.dll` so mods loading System32's `d3d12.dll` cannot take the
+/// layer's delay-loaded D3D12 imports away from the proxy (#79).
+pub fn mesh_proxy_module() -> usize {
+    meshemu::proxy_module()
 }
 
 fn enabled_by_default(name: &str) -> bool {
