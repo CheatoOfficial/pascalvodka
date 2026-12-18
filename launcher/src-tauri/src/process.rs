@@ -243,6 +243,11 @@ const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_STREAMLINE_DIR",
     "LARP_MNK_BINDINGS",
     "LARP_OVERLAY_THEME",
+    "LARP_AMBIENT",
+    "LARP_AMBIENT_ASIDE",
+    "LARP_AMBIENT_SPECULAR",
+    "LARP_AMBIENT_LIVE",
+    "LARP_SKIP_PIPELINES",
     "LARP_XESS_FG",
     "LARP_MFG_UNLOCKER",
     "LARP_DLSS_PRESET",
@@ -386,6 +391,25 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
         child.env("LARP_MNK_BINDINGS", bindings);
     }
     child.env("LARP_OVERLAY_THEME", overlay_theme_env(&config.theme));
+
+    // The GTX 10 lighting profile, the same values Run-Pascal.cmd sets.
+    // Without the indirect-light stand-in, dark interiors raise the title's
+    // auto exposure and lamps, TVs and phone screens clip into glare, star
+    // flares and bloom; without the pipeline skip, the three indirect-light
+    // programs walk structures nothing builds and leave white grain/specks
+    // indoors (#72, #73).
+    child
+        .env("LARP_AMBIENT", "0.8")
+        .env("LARP_AMBIENT_ASIDE", "1")
+        .env("LARP_AMBIENT_SPECULAR", "0")
+        .env(
+            "LARP_SKIP_PIPELINES",
+            "f22a76fcb967ee59,b58eb3ca6ee46427,f607780aa8e502d0",
+        );
+    let ambient_live = root.join("ambient-live.txt");
+    if ambient_live.is_file() {
+        child.env("LARP_AMBIENT_LIVE", ambient_live);
+    }
 
     let launch = &config.launch;
     let saved_settings = crate::settings::load(&paths.data_dir).unwrap_or_default();
@@ -1120,6 +1144,48 @@ mod tests {
     }
 
     #[test]
+    fn play_applies_the_gtx10_lighting_profile() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("launcher");
+        let game = temp.path().join("game");
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&game).unwrap();
+        fs::write(game.join(GAME_EXE), b"exe").unwrap();
+        let config = Config {
+            paths: config::Paths {
+                game_dir: game,
+                larp_exe: root.join("vodka.exe"),
+                data_dir: temp.path().join("data"),
+                cache_dir: temp.path().join("cache"),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+
+        let child = prepare_command(&config, &root, Kind::Play).unwrap();
+        let env: std::collections::HashMap<_, _> = child.get_envs().collect();
+        let os = std::ffi::OsStr::new;
+        assert_eq!(env[os("LARP_AMBIENT")], Some(os("0.8")));
+        assert_eq!(env[os("LARP_AMBIENT_ASIDE")], Some(os("1")));
+        assert_eq!(env[os("LARP_AMBIENT_SPECULAR")], Some(os("0")));
+        assert_eq!(
+            env[os("LARP_SKIP_PIPELINES")],
+            Some(os("f22a76fcb967ee59,b58eb3ca6ee46427,f607780aa8e502d0"))
+        );
+        assert_eq!(
+            env.get(os("LARP_AMBIENT_LIVE")).copied().flatten(),
+            None,
+            "no ambient-live.txt beside vodka.exe: do not point at a missing file"
+        );
+
+        let ambient_live = root.join("ambient-live.txt");
+        fs::write(&ambient_live, b"ambient=6\n").unwrap();
+        let child = prepare_command(&config, &root, Kind::Play).unwrap();
+        let env: std::collections::HashMap<_, _> = child.get_envs().collect();
+        assert_eq!(env[os("LARP_AMBIENT_LIVE")], Some(ambient_live.as_os_str()));
+    }
+
+    #[test]
     fn mfg_first_launch_menu_is_marked_seen() {
         assert_eq!(mfg_menu_marked_seen("").unwrap(), "[Overlay]\r\nFirstLaunchMenuShown=1\r\n");
         assert_eq!(
@@ -1193,7 +1259,16 @@ mod tests {
     fn every_key_prepare_command_sets_is_managed() {
         let literals = prepare_command_literal_keys();
         // (a sanity check that the scan found the body: these are set on every launch)
-        for key in ["LARP_LOG", "LARP_GAME_DIR", "LARP_RT", "LARP_NO_TEARING", "LARP_XESS_FG", "LARP_XESS_PATH"] {
+        for key in [
+            "LARP_LOG",
+            "LARP_GAME_DIR",
+            "LARP_RT",
+            "LARP_AMBIENT",
+            "LARP_SKIP_PIPELINES",
+            "LARP_NO_TEARING",
+            "LARP_XESS_FG",
+            "LARP_XESS_PATH",
+        ] {
             assert!(literals.iter().any(|k| k == key), "{key} not found in prepare_command");
         }
         for key in &literals {

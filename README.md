@@ -116,12 +116,14 @@ Run `.\vodka.exe config` to see the active data and cache paths. On Windows they
 
 ### GTX 10 settings
 
-Pick the layer's own frame generator; nothing else is Pascal-specific:
+Pick the layer's own frame generator:
 
 ```ini
 frame_generator = mvfg
 frame_generation = 3x
 ```
+
+The GTX 10 lighting profile is required on every launch path. `Run-Pascal.cmd` and the GUI launcher's Play button both set it since 0.9.3: `LARP_AMBIENT=0.8`, `LARP_AMBIENT_ASIDE=1`, `LARP_AMBIENT_SPECULAR=0`, `LARP_AMBIENT_LIVE=<exe folder>\ambient-live.txt`, and `LARP_SKIP_PIPELINES=f22a76fcb967ee59,b58eb3ca6ee46427,f607780aa8e502d0`. Without it, interiors go dark and lamps, TVs and the phone screen blow out into glare/star flares, with white specks from the three unbuilt-structure programs (#72, #73); see `docs/indoor-glare-launcher-profile.md`.
 
 `LARP_FRAME_RATE` pins the rendered rate (for example `20`) so the generated frames land evenly; `LARP_FG_TURN_RESET=8` shows the real frame when the camera turns more than 8 degrees between two real frames. The pack's ambient light stand-in is tuned live in `ambient-live.txt`; its reflection estimate is off (`specular=0`) because it left black ghosts behind moving objects. `GTX10_OMBRES=far` skips distant cascade shadow draws but leaves stale shadow cells (dark rectangles), so it now defaults to `0`. `LARP_AGILITY=0` is only for a folder that has an Agility SDK `D3D12\` in it.
 

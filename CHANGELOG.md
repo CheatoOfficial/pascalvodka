@@ -1,5 +1,16 @@
-## 0.9.3 - daylight phone boost halved (no outdoor overexposure on default exposure/gamma)
+## 0.9.3 - launcher applies the GTX 10 lighting profile; daylight phone boost halved
 
+- **GUI launcher Play now applies the GTX 10 lighting profile** (#73, also the
+  missing piece behind #72). The launcher passed its own paths, upscaler and
+  RT settings but not the ambient stand-in (`LARP_AMBIENT=0.8`,
+  `LARP_AMBIENT_ASIDE=1`, `LARP_AMBIENT_SPECULAR=0`,
+  `LARP_AMBIENT_LIVE=<exe folder>\ambient-live.txt`) or the skip of the three
+  unbuilt-structure indirect-light programs (`LARP_SKIP_PIPELINES`), which
+  only `Run-Pascal.cmd` set. The reporter's log showed `stand-in ... ran=0`
+  and all three programs running with their walks: dark interiors raised the
+  title's auto exposure until lamps, TVs and the phone clipped into giant
+  star flares and bloom, with blue-white grain specks in dark rooms. Both
+  launch paths now set the same five variables.
 - **Phone screen no longer over-exposes outdoors on default settings** (#72).
   0.9.2's `max(1/L, L^1.5/1024)` gave a factor of 4 at L 256. With the title's
   default exposure/gamma (exposure 0, gamma 20 - what Run-Pascal.cmd players
