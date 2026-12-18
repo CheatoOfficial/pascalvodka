@@ -2,6 +2,8 @@
 
 Known regression with a one-line log check: [indirect-light resolve flicker and ghosting](ambient-resolve-regression.md). Check it first when shadows flicker or dark silhouettes trail on camera turns.
 
+Phone screen nearly black in daylight or at a bright sunset: [phone daylight emissive cap regression](phone-daylight-regression.md). Check it first when the in-car phone is dark while the phone bezel and HUD are fine; see that page for the before/after capture and the formula in `code.rs`.
+
 Every performance comparison needs a separate rendering check. Faster frames can result from lost draws, missing textures or disabled effects. Keep the timing run free of capture, replay recording, debug layers and shader diagnostics. The timing and visual runs answer different questions.
 
 ## Collect three private runs

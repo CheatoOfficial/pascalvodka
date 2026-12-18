@@ -11,6 +11,15 @@
 - **FSR native renders the full 1920x1080.** It rendered 1920x1072 (16-pixel
   grid) and stretched it to 1080; it now uses the output size, as DLSS native
   already did.
+- **Phone screen readable in daylight again.** PR #36's 1/64 emissive cap left
+  `909d7b7af414d9e0` at 4x exposure (~0.0008 linear at noon against 0.205 in
+  the evening), so the phone was nearly black in daylight and at bright
+  sunsets (#58, #39). The ramp is restored at half the old pack strength,
+  `max(1/L, L^1.5/1024)`: unchanged at night, 4 at L=256 giving about 0.20
+  linear at noon (matches evening), half the pack's peak so bright screens do
+  not clip. Measured live on the GTX 1080 Ti (7:40 p.m., ambient=6): phone
+  screen mean luminance 3.0 -> 47.6 and 99th percentile 9.6 -> 132.6 (0-255).
+  Write-up and recovery: `docs/phone-daylight-regression.md`.
 
 ## 0.9.0 - Upstream VODKA v0.7.5
 
@@ -55,9 +64,10 @@
   GTX 1080 Ti at Crossroad Park: signs and storefronts lit, lamp glow compact,
   no starbursts).
 - **Phone / lighting cap (PR #36, hofnim):** `909d7b7af414d9e0` (the phone
-  screen, `PS_DeferredTextured`) now uses `max(1/L, L^1.5/512)` instead of
-  `1/L` for its emissive, keeping the phone readable in daylight without the
-  blown-out light cap. Applied on top of v0.7.5.
+  screen, `PS_DeferredTextured`) changes its emissive factor from `1/L` to
+  `max(1/L, min(L/4096, 1/64))`, capping the old pack's `L^1.5/512` ramp at
+  1/64. Applied on top of v0.7.5. This capped daylight too far and is corrected
+  in Unreleased above.
 - **Tests:** the workspace suite is green. The upstream v0.7.2 golden-hash
   guard is ignored because this fork's translator and replacements
   intentionally differ, and one hardware ray-query test is ignored while the
