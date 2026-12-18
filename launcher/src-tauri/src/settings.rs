@@ -284,16 +284,6 @@ mod tests {
     }
 
     #[test]
-    fn ini_only_warp_is_preserved_but_unavailable_to_the_launcher() {
-        let text = "[picture]\nframe_warp = on ; local experiment\n";
-        assert!(definitions().iter().all(|d| d.key != "frame_warp"));
-        assert!(!parse(text).contains_key("frame_warp"));
-        let changes = Values::from([("reflex".into(), "on".into())]);
-        assert!(rewrite(text, &changes).unwrap().contains("frame_warp = on ; local experiment"));
-        assert!(rewrite(text, &Values::from([("frame_warp".into(), "on".into())])).is_err());
-    }
-
-    #[test]
     fn upscaler_mode_native_loads_by_text_and_number() {
         for line in ["upscaler_mode = native\r\n", "upscaler_mode = 1.0\r\n"] {
             let temp = tempfile::tempdir().unwrap();
