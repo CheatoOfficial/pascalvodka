@@ -1,4 +1,4 @@
-## Unreleased - flicker and ghosting fix, FSR native at 1080
+## 0.9.1 - flicker and ghosting fix, FSR native at 1080, daylight phone
 
 - **Lighting no longer flickers or leaves ghost silhouettes** (#47, #54, #57).
   The indirect-light stand-in could not find the lighting image on ~3 of 4
@@ -20,6 +20,11 @@
   not clip. Measured live on the GTX 1080 Ti (7:40 p.m., ambient=6): phone
   screen mean luminance 3.0 -> 47.6 and 99th percentile 9.6 -> 132.6 (0-255).
   Write-up and recovery: `docs/phone-daylight-regression.md`.
+- **Unattended benchmark series (PR #34, vp-fraps):** optional `bench\`
+  packaging for [vodka-bench](https://github.com/vp-fraps/vodka-bench): 26 fixed
+  views along set camera paths, alternating base/control/setting passes, and a
+  report view by view. Built into the package only with `-BenchRepo`; no change
+  to gameplay.
 
 ## 0.9.0 - Upstream VODKA v0.7.5
 
