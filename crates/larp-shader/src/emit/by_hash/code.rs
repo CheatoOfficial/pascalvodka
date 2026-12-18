@@ -1712,16 +1712,18 @@ const POPS_NOTHING_TO_WAIT_FOR: &[u32] = &[
     // (L 10.7, exposure 0.205), a thousand times darker at noon (L 256, exposure 1.97e-4),
     // black under its reflection.
     //
-    // The replacement takes max(1/L, L^1.5/512) in place of 1/L, in both of the program's ways
-    // to the emissive (0x1638 and 0x172c): unchanged up to L = 12 (evening, night), 8 in place
-    // of 1/256 at L = 256, the screen there about twice as bright as in the evening (the
-    // exposure falls about as L^-2.2 between the two measures). L^1.5/512 is taken on the
-    // bits: b + b/2 less 0x24400000 (exact at powers of two, within 8% between them; 0 if that
-    // borrows). Both dwords are loaded into s[6:7], s9 holds b/2: none of the three is read
-    // again after 0x1638 (the only branch from there goes forward). The lux values are
-    // positive, so the unsigned maximum of their bits is that of the numbers. For lack of room,
-    // the channels lose their `v_min_f32 .., 65000`: the `v_med3_f32 .., 0, 65408` after it
-    // still clamps them, at the format's largest value.
+    // The replacement takes max(1/L, L^1.5/1024) in place of 1/L, in both of the program's
+    // ways to the emissive (0x1638 and 0x172c): unchanged up to L = 16 (evening, night), 4 in
+    // place of 1/256 at L = 256. At noon (L 256, exposure 1.97e-4) the screen is then its
+    // colour times 4 * 256 * 1.97e-4 = 0.20, about the evening brightness (0.205), instead of
+    // 0.00079 with the 1/64 cap or 0.40 with L^1.5/512. (PR #36 capped the ramp at 1/64 and
+    // left the phone nearly black in daylight; the pack's 512 denominator blew out bright
+    // screens.) L^1.5/1024 is taken on the bits: b + b/2 less 0x24c00000 (exact at powers of
+    // two, within 8% between them; 0 if that borrows). Both dwords are loaded into s[6:7],
+    // s9 holds b/2: none of the three is read again after 0x1638 (the only branch from there
+    // goes forward). The lux values are positive, so the unsigned maximum of their bits is
+    // that of the numbers. For lack of room, the channels lose their `v_min_f32 .., 65000`:
+    // the `v_med3_f32 .., 0, 65408` after it still clamps them, at the format's largest value.
     Code {
         len: 7040,
         fnv: 0x9d88_3fda_e7bb_eed0,
@@ -1733,11 +1735,11 @@ const POPS_NOTHING_TO_WAIT_FOR: &[u32] = &[
             0xFA00_0000,
             0x7E38_0284, // v_mov_b32 v28, 4 (the title's)
             0xBF8C_C07F, // s_waitcnt lgkmcnt(0)
-            0x8086_FF06, // s_sub_u32 s6, s6, lit: L / 2^12
-            0x0600_0000, //   12 << 23
+            0x9009_8106, // s_lshr_b32 s9, s6, 1
+            0x8006_0906, // s_add_u32 s6, s6, s9
+            0x8086_FF06, // s_sub_u32 s6, s6, lit(0x24c00000): L^1.5/1024
+            0x24C0_0000,
             0x8506_0680, // s_cselect_b32 s6, 0, s6
-            0x8386_FF06, // s_min_u32 s6, s6, lit: the cap
-            0x3C80_0000, //   1/32
             0x8486_0706, // s_max_u32 s6, s6, s7
             0x0E20_2606, // v_mul_legacy_f32 v16, s6, v19
             0x0E22_2806, // v_mul_legacy_f32 v17, s6, v20
@@ -1766,11 +1768,11 @@ const POPS_NOTHING_TO_WAIT_FOR: &[u32] = &[
         every_host: true,
         words: &[
             0xBF8C_C07F, // s_waitcnt lgkmcnt(0)
-            0x8086_FF06, // s_sub_u32 s6, s6, lit: L / 2^12
-            0x0600_0000,
+            0x9009_8106, // s_lshr_b32 s9, s6, 1
+            0x8006_0906, // s_add_u32 s6, s6, s9
+            0x8086_FF06, // s_sub_u32 s6, s6, lit(0x24c00000): L^1.5/1024
+            0x24C0_0000,
             0x8506_0680, // s_cselect_b32 s6, 0, s6
-            0x8386_FF06, // s_min_u32 s6, s6, lit: the cap
-            0x3C80_0000,
             0x8486_0706, // s_max_u32 s6, s6, s7
             0x0E26_2606, // v_mul_legacy_f32 v19, s6, v19
             0x0E28_2806, // v_mul_legacy_f32 v20, s6, v20
