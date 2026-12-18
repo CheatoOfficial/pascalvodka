@@ -1,0 +1,29 @@
+{
+ "name": "first-run",
+ "description": "First series: the base once on all 26 views of the complete scenario, after a warm-up pass that builds the shader cache. About 1 h, more the first time.",
+ "preset": "gtx10-series-s-fsr",
+ "preset_from": "series-s",
+ "preset_set": [
+  "upscaler=fsr"
+ ],
+ "scenario": "vodka-complet",
+ "base_env": {
+  "LARP_FRAME_GENERATION": "off"
+ },
+ "base": "base",
+ "configs": [
+  {
+   "name": "base",
+   "titre": "Base: Run-Pascal.cmd and the player's F10 settings",
+   "env": {}
+  }
+ ],
+ "repeats": 1,
+ "warmup_pass": true,
+ "short": false,
+ "full_stills": true,
+ "quiet": true,
+ "retries": 1,
+ "pass_timeout_s": 3600,
+ "wait_for_game_s": 1800
+}

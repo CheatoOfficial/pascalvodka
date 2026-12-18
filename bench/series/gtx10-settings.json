@@ -1,0 +1,60 @@
+{
+ "name": "gtx10-settings",
+ "description": "Two settings that may matter on a GTX 10, alone and together, against the base and a control: all 26 views, three passes each. About 7 h, a night.",
+ "preset": "gtx10-series-s-fsr",
+ "preset_from": "series-s",
+ "preset_set": [
+  "upscaler=fsr"
+ ],
+ "scenario": "vodka-complet",
+ "base_env": {
+  "LARP_FRAME_GENERATION": "off"
+ },
+ "base": "base",
+ "configs": [
+  {
+   "name": "base",
+   "titre": "Base: Run-Pascal.cmd and the player's F10 settings",
+   "env": {}
+  },
+  {
+   "name": "async-compute-off",
+   "titre": "Async compute off",
+   "description": "No async compute queue (on by default): on a GTX 1080 Ti, 3.8 % faster in the kitchen view and the same elsewhere, on 4 views only: to check on all views.",
+   "env": {
+    "LARP_ASYNC_COMPUTE": "0"
+   }
+  },
+  {
+   "name": "detail-90",
+   "titre": "Draw distance 90 %",
+   "description": "Object and grass detail distances at 90 %: fewer draw calls. Nothing measurable on 4 views of a GTX 1080 Ti: to check on all views.",
+   "env": {
+    "LARP_DRAW_SCALE": "90%"
+   }
+  },
+  {
+   "name": "all-together",
+   "titre": "All together: async compute off and draw distance 90 %",
+   "description": "The two settings above at once: small gains and costs add up, and settings free one by one are not always free together.",
+   "env": {
+    "LARP_ASYNC_COMPUTE": "0",
+    "LARP_DRAW_SCALE": "90%"
+   }
+  },
+  {
+   "name": "control",
+   "titre": "Control (= base)",
+   "description": "The base again: the drift over the series and the noise of each view.",
+   "env": {}
+  }
+ ],
+ "repeats": 3,
+ "warmup_pass": true,
+ "short": false,
+ "full_stills": true,
+ "quiet": true,
+ "retries": 1,
+ "pass_timeout_s": 3600,
+ "wait_for_game_s": 1800
+}
