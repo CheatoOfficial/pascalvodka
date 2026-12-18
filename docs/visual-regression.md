@@ -6,6 +6,8 @@ Phone screen nearly black in daylight or at a bright sunset: [phone daylight emi
 
 Indoor glare, star flares, white TVs or blue-white specks when launched from the GUI launcher or without the Pascal lighting profile: [indoor glare / launcher profile](indoor-glare-launcher-profile.md). The reporter's log shows the ambient stand-in off (`ran=0`) and the three indirect-light walk programs running (`b58eb3ca6ee46427`, `f607780aa8e502d0`, `f22a76fcb967ee59`).
 
+Empty world / every mesh pipeline refused while `d3d12.dll` and `meshemu\` are beside `vodka.exe`: [mesh proxy preload](mesh-proxy-preload.md). The log says `patch=false` even though the files are present; a mod, overlay or hook loaded System32's `d3d12.dll` before the delay-loaded imports ran.
+
 Every performance comparison needs a separate rendering check. Faster frames can result from lost draws, missing textures or disabled effects. Keep the timing run free of capture, replay recording, debug layers and shader diagnostics. The timing and visual runs answer different questions.
 
 ## Collect three private runs

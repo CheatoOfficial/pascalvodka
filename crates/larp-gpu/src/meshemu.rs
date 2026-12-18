@@ -42,22 +42,61 @@ use windows::core::{Interface, s};
 
 use crate::host::{HostList, host};
 
-/// The patch's module: the `d3d12.dll` beside the exe, by its full path
-/// (the patch loads Windows' own `d3d12.dll` too, under the same name).
-/// Asked once the device is made, long after the patch is loaded.
+/// The patch's module: the `d3d12.dll` the delay-loaded imports bind to by
+/// name. When the copy beside the exe was loaded first (as [`preload`] does
+/// before mods or the title can load another one), that is the patch; the
+/// patch itself also loads Windows' own `d3d12.dll` under the same name.
+/// Asked once the device is made, long after the first load.
 fn export(name: &std::ffi::CStr) -> Option<usize> {
-    use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
-    let beside = std::env::current_exe().ok()?.with_file_name("d3d12.dll");
-    let wide: Vec<u16> = beside.as_os_str().encode_wide().chain([0]).collect();
-    // SAFETY: a module of this process by its full path (no reference
-    // taken); a plain export lookup.
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
+    // SAFETY: loading by base name returns the module Windows' loader bound
+    // (or binds now) for `d3d12.dll`; a plain export lookup. The module stays
+    // loaded for the life of the process.
     unsafe {
-        let module = GetModuleHandleW(wide.as_ptr());
+        let module = LoadLibraryA(c"d3d12.dll".as_ptr().cast());
         if module.is_null() {
             return None;
         }
         GetProcAddress(module, name.as_ptr().cast()).map(|f| f as usize)
+    }
+}
+
+/// Loads the mesh shader patch's `d3d12.dll` from the exe's folder by full
+/// path, as early as possible (before mods and the title). Windows' loader
+/// returns the first-loaded module with a base name for later loads by name;
+/// if a mod, overlay or hook loads System32's `d3d12.dll` first, the
+/// delay-loaded `d3d12.dll` imports bind to that one instead and the patch
+/// beside the exe is skipped (`patch=false`, every mesh pipeline refused:
+/// #76). Called from `main` before `mods::load_mods`.
+pub(crate) fn preload() {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let beside = exe.with_file_name("d3d12.dll");
+    if !beside.is_file() {
+        return;
+    }
+    let wide: Vec<u16> = beside.as_os_str().encode_wide().chain([0]).collect();
+    // SAFETY: a valid NUL-terminated path to a file beside the exe; the
+    // module stays loaded for the life of the process.
+    unsafe {
+        let module = LoadLibraryW(wide.as_ptr());
+        if module.is_null() {
+            tracing::warn!(
+                path = %beside.display(),
+                error = %std::io::Error::last_os_error(),
+                "mesh shaders: could not preload the d3d12.dll beside the exe"
+            );
+            return;
+        }
+        let patch = GetProcAddress(module, c"MeshemuSkips".as_ptr().cast()).is_some();
+        tracing::info!(
+            path = %beside.display(),
+            patch,
+            "mesh shaders: preloaded the d3d12.dll beside the exe before mods"
+        );
     }
 }
 

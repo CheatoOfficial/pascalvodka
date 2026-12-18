@@ -1,3 +1,18 @@
+## 0.9.4 - mesh shader proxy loads before mods and overlays
+
+- **The mesh shader proxy now loads before any mod, overlay or hook can claim
+  `d3d12.dll`** (#76). `vodka.exe` delay-loads `d3d12.dll` by name; Windows'
+  loader returns the first-loaded module with that base name. On a GTX 10
+  card, if anything loaded System32's `d3d12.dll` first (the reporter's log
+  had `ViceHook`/`Kerosene` mods loading at startup and every mesh pipeline
+  later refused with `patch=false`), the proxy beside `vodka.exe` was skipped
+  even though `d3d12.dll`, `meshemu\` and `tools\meshemu-conv.exe` were all
+  present. `main` now preloads the `d3d12.dll` beside the exe by full path
+  before `mods::load_mods` and before the title starts, and `meshemu::export`
+  checks the `d3d12.dll` the delay-load actually binds to. The log line
+  `mesh shaders: preloaded the d3d12.dll beside the exe before mods` (with
+  `patch=true`) confirms it.
+
 ## 0.9.3 - launcher applies the GTX 10 lighting profile; daylight phone boost halved
 
 - **GUI launcher Play now applies the GTX 10 lighting profile** (#73, also the

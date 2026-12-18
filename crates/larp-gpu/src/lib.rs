@@ -222,6 +222,13 @@ pub use watch::{
     title_memory_view_again, title_memory_view_call, title_memory_view_cut, title_memory_view_short,
 };
 
+/// Loads the mesh shader proxy (`d3d12.dll` beside the exe) before mods or
+/// the title can load System32's `d3d12.dll` by name first (#76). See
+/// `meshemu::preload`.
+pub fn preload_mesh_proxy() {
+    meshemu::preload();
+}
+
 fn enabled_by_default(name: &str) -> bool {
     !std::env::var(name).is_ok_and(|value| {
         let value = value.trim();

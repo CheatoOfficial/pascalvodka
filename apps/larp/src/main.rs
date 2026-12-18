@@ -341,6 +341,11 @@ fn main() -> Result<()> {
         } => {
             // Mods load before the title is mapped and started, as LarpCity's do.
             if execute {
+                // Load the mesh shader proxy beside the exe before mods: if a
+                // mod or plugin loads System32's d3d12.dll first, Windows'
+                // loader binds the delay-loaded d3d12.dll imports to that one
+                // and the proxy is skipped (#76).
+                larp_gpu::preload_mesh_proxy();
                 mods::start_ultrawide(exe.parent());
                 mods::load_mods();
             }
