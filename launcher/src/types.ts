@@ -55,6 +55,7 @@ export interface LaunchOptions {
   vsync: boolean
   asyncCompute: boolean
   weatherFix: boolean
+  pascalLighting: boolean
   dsTriggers: boolean
   dsTriggerStrength: string
   dsLightbar: string

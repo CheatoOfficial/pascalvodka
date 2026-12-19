@@ -397,18 +397,22 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
     // auto exposure and lamps, TVs and phone screens clip into glare, star
     // flares and bloom; without the pipeline skip, the three indirect-light
     // programs walk structures nothing builds and leave white grain/specks
-    // indoors (#72, #73).
-    child
-        .env("LARP_AMBIENT", "0.8")
-        .env("LARP_AMBIENT_ASIDE", "1")
-        .env("LARP_AMBIENT_SPECULAR", "0")
-        .env(
-            "LARP_SKIP_PIPELINES",
-            "f22a76fcb967ee59,b58eb3ca6ee46427,f607780aa8e502d0",
-        );
-    let ambient_live = root.join("ambient-live.txt");
-    if ambient_live.is_file() {
-        child.env("LARP_AMBIENT_LIVE", ambient_live);
+    // indoors (#72, #73). The stand-in itself can be turned off with
+    // `pascal_lighting: false` (the title's own lighting, the 0.9.0 look, #88);
+    // the pipeline skip stays on either way.
+    child.env(
+        "LARP_SKIP_PIPELINES",
+        "f22a76fcb967ee59,b58eb3ca6ee46427,f607780aa8e502d0",
+    );
+    if config.launch.pascal_lighting {
+        child
+            .env("LARP_AMBIENT", "0.8")
+            .env("LARP_AMBIENT_ASIDE", "1")
+            .env("LARP_AMBIENT_SPECULAR", "0");
+        let ambient_live = root.join("ambient-live.txt");
+        if ambient_live.is_file() {
+            child.env("LARP_AMBIENT_LIVE", ambient_live);
+        }
     }
 
     let launch = &config.launch;
@@ -1183,6 +1187,42 @@ mod tests {
         let child = prepare_command(&config, &root, Kind::Play).unwrap();
         let env: std::collections::HashMap<_, _> = child.get_envs().collect();
         assert_eq!(env[os("LARP_AMBIENT_LIVE")], Some(ambient_live.as_os_str()));
+    }
+
+    #[test]
+    fn play_can_turn_the_gtx10_lighting_profile_off() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("launcher");
+        let game = temp.path().join("game");
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&game).unwrap();
+        fs::write(game.join(GAME_EXE), b"exe").unwrap();
+        fs::write(root.join("ambient-live.txt"), b"ambient=6\n").unwrap();
+        let mut config = Config {
+            paths: config::Paths {
+                game_dir: game,
+                larp_exe: root.join("vodka.exe"),
+                data_dir: temp.path().join("data"),
+                cache_dir: temp.path().join("cache"),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        config.launch.pascal_lighting = false;
+
+        let child = prepare_command(&config, &root, Kind::Play).unwrap();
+        let env: std::collections::HashMap<_, _> = child.get_envs().collect();
+        let os = std::ffi::OsStr::new;
+        let value = |key: &str| env.get(os(key)).copied().flatten();
+        assert_eq!(value("LARP_AMBIENT"), None, "stand-in share must stay unset");
+        assert_eq!(value("LARP_AMBIENT_ASIDE"), None);
+        assert_eq!(value("LARP_AMBIENT_SPECULAR"), None);
+        assert_eq!(value("LARP_AMBIENT_LIVE"), None);
+        assert_eq!(
+            env[os("LARP_SKIP_PIPELINES")],
+            Some(os("f22a76fcb967ee59,b58eb3ca6ee46427,f607780aa8e502d0")),
+            "the white-grain pipeline skip stays on with the stand-in off"
+        );
     }
 
     #[test]

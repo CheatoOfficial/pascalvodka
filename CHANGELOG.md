@@ -1,3 +1,27 @@
+## 0.9.6 - launcher lighting-profile switch, MVFG allocation cleanup, diagnostics fixes
+
+- **Launcher: the Pascal lighting profile can be switched off** (#88). The
+  Game tab has a **Pascal Lighting Profile** toggle (default On). On, Play
+  sets `LARP_AMBIENT=0.8`, `LARP_AMBIENT_ASIDE=1`,
+  `LARP_AMBIENT_SPECULAR=0` and `LARP_AMBIENT_LIVE=<exe folder>\ambient-live.txt`
+  as since 0.9.3. Off, those four stay unset so the title's own lighting runs
+  (the 0.9.0 Play look outdoors and at night); `LARP_SKIP_PIPELINES` stays on
+  in both modes so the three unbuilt-structure indirect-light programs do not
+  leave white grain. `LaunchOptions.pascal_lighting` defaults to true, old
+  launcher configs keep the old behaviour, and the new
+  `play_can_turn_the_gtx10_lighting_profile_off` unit test covers the off path.
+- **MVFG: less per-frame allocation and COM refcount churn** (PR #89 by
+  1rayhan-r). The generated-output descriptor-table list is now an inline
+  `SmallVec<[D3D12_GPU_DESCRIPTOR_HANDLE; 8]>`, `history.depth` /
+  `history.vectors` are borrowed instead of cloned, and the depth/vector
+  formats are read once per frame; same descriptors, copies and barriers.
+  Covered by `output_tables_stay_inline_and_keep_order` and an in-title MVFG
+  3x run on a GTX 1060 6 GB.
+- **Diagnostics build restored** (#90, #91 by 1rayhan-r): `larp-gpu` now
+  depends on `larp-core` so `--features diagnostics` compiles, and the
+  frame-generation diagnostics line reports MVFG's generated-per-second and
+  failed-per-frame counters instead of dropping its slot.
+
 ## 0.9.5 - delay-load hook pins the mesh proxy against a mod-loaded System32 d3d12.dll
 
 - **The mesh shader proxy stays bound even when a mod loads System32's

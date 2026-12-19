@@ -29,6 +29,8 @@ With the stand-in off, no RT structures built and no hardware GI, interiors are 
 
 0.9.3's `prepare_command` now sets those five variables for every Play launch, pointing `LARP_AMBIENT_LIVE` at `ambient-live.txt` beside `vodka.exe` when the file exists. `LARP_AMBIENT`, `LARP_AMBIENT_ASIDE`, `LARP_AMBIENT_SPECULAR`, `LARP_AMBIENT_LIVE` and `LARP_SKIP_PIPELINES` are launcher-managed, so stale values from the launcher's own environment are cleared first. Unit test: `play_applies_the_gtx10_lighting_profile` in `launcher/src-tauri/src/process.rs`.
 
+Since 0.9.6 the launcher's Game tab has a **Pascal Lighting Profile** switch (On by default). Turning it Off leaves the four ambient variables unset so the title's own lighting runs (the 0.9.0 Play look outdoors and at night, #88) while `LARP_SKIP_PIPELINES` stays on to keep the white-grain programs out. Unit test: `play_can_turn_the_gtx10_lighting_profile_off`.
+
 ## Check
 
 - Launch through the launcher's Play button on a GTX 10 card. The log must have no `reflections' miss program left out` line, the 5-second `stand-in: ...` line must show `ran` above 0, and none of the three hashes above may log `runs with its walks`.
