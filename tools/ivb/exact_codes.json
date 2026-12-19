@@ -1,0 +1,1782 @@
+[
+  {
+    "code": "VEX_VFMADD231PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFMADD231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 45022
+  },
+  {
+    "code": "VEX_VFMADD213PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFMADD213PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 44311
+  },
+  {
+    "code": "VEX_VBROADCASTSS_XMM_XMM",
+    "mnemonic": "VBROADCASTSS",
+    "features": [
+      "AVX2"
+    ],
+    "count": 32086
+  },
+  {
+    "code": "VEX_VFMADD132PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFMADD132PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 25198
+  },
+  {
+    "code": "VEX_BEXTR_R32_RM32_R32",
+    "mnemonic": "BEXTR",
+    "features": [
+      "BMI1"
+    ],
+    "count": 22436
+  },
+  {
+    "code": "VEX_VFMSUB213PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFMSUB213PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 20455
+  },
+  {
+    "code": "VEX_ANDN_R32_R32_RM32",
+    "mnemonic": "ANDN",
+    "features": [
+      "BMI1"
+    ],
+    "count": 17756
+  },
+  {
+    "code": "VEX_VFMADD213SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFMADD213SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 15346
+  },
+  {
+    "code": "TZCNT_R32_RM32",
+    "mnemonic": "TZCNT",
+    "features": [
+      "BMI1"
+    ],
+    "count": 11871
+  },
+  {
+    "code": "VEX_VFNMADD213PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFNMADD213PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 11745
+  },
+  {
+    "code": "VEX_VFNMADD231PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFNMADD231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 10204
+  },
+  {
+    "code": "VEX_VPBROADCASTB_XMM_XMMM8",
+    "mnemonic": "VPBROADCASTB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 8842
+  },
+  {
+    "code": "VEX_VEXTRACTI128_XMMM128_YMM_IMM8",
+    "mnemonic": "VEXTRACTI128",
+    "features": [
+      "AVX2"
+    ],
+    "count": 8692
+  },
+  {
+    "code": "VEX_VPBROADCASTD_XMM_XMMM32",
+    "mnemonic": "VPBROADCASTD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 7979
+  },
+  {
+    "code": "VEX_VPXOR_YMM_YMM_YMMM256",
+    "mnemonic": "VPXOR",
+    "features": [
+      "AVX2"
+    ],
+    "count": 7405
+  },
+  {
+    "code": "VEX_BLSR_R32_RM32",
+    "mnemonic": "BLSR",
+    "features": [
+      "BMI1"
+    ],
+    "count": 7377
+  },
+  {
+    "code": "VEX_VFMADD132SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFMADD132SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 6428
+  },
+  {
+    "code": "VEX_VPACKSSDW_YMM_YMM_YMMM256",
+    "mnemonic": "VPACKSSDW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 5871
+  },
+  {
+    "code": "VEX_VPBROADCASTQ_YMM_XMMM64",
+    "mnemonic": "VPBROADCASTQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 5771
+  },
+  {
+    "code": "VEX_SHLX_R64_RM64_R64",
+    "mnemonic": "SHLX",
+    "features": [
+      "BMI2"
+    ],
+    "count": 4519
+  },
+  {
+    "code": "VEX_VFNMADD132PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFNMADD132PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 4460
+  },
+  {
+    "code": "VEX_VPOR_YMM_YMM_YMMM256",
+    "mnemonic": "VPOR",
+    "features": [
+      "AVX2"
+    ],
+    "count": 4365
+  },
+  {
+    "code": "VEX_VPCMPGTQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPCMPGTQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 3932
+  },
+  {
+    "code": "VEX_VFMADD231SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFMADD231SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 3931
+  },
+  {
+    "code": "VEX_VPMOVSXBQ_YMM_XMMM32",
+    "mnemonic": "VPMOVSXBQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 3674
+  },
+  {
+    "code": "VEX_SHLX_R32_RM32_R32",
+    "mnemonic": "SHLX",
+    "features": [
+      "BMI2"
+    ],
+    "count": 3587
+  },
+  {
+    "code": "VEX_VFMSUB231PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFMSUB231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 2805
+  },
+  {
+    "code": "VEX_VFMADD213PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFMADD213PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 2583
+  },
+  {
+    "code": "VEX_VPCMPEQQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPCMPEQQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 2571
+  },
+  {
+    "code": "VEX_VINSERTI128_YMM_YMM_XMMM128_IMM8",
+    "mnemonic": "VINSERTI128",
+    "features": [
+      "AVX2"
+    ],
+    "count": 2451
+  },
+  {
+    "code": "VEX_VPCMPEQD_YMM_YMM_YMMM256",
+    "mnemonic": "VPCMPEQD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 2144
+  },
+  {
+    "code": "VEX_VFNMSUB231PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFNMSUB231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 1986
+  },
+  {
+    "code": "VEX_VFNMSUB213PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFNMSUB213PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 1941
+  },
+  {
+    "code": "VEX_VPERMQ_YMM_YMMM256_IMM8",
+    "mnemonic": "VPERMQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1933
+  },
+  {
+    "code": "VEX_VFMSUB132PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFMSUB132PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 1883
+  },
+  {
+    "code": "VEX_MULX_R64_R64_RM64",
+    "mnemonic": "MULX",
+    "features": [
+      "BMI2"
+    ],
+    "count": 1661
+  },
+  {
+    "code": "VEX_VPBROADCASTQ_XMM_XMMM64",
+    "mnemonic": "VPBROADCASTQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1487
+  },
+  {
+    "code": "VEX_VPBLENDD_XMM_XMM_XMMM128_IMM8",
+    "mnemonic": "VPBLENDD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1379
+  },
+  {
+    "code": "VEX_SHRX_R32_RM32_R32",
+    "mnemonic": "SHRX",
+    "features": [
+      "BMI2"
+    ],
+    "count": 1304
+  },
+  {
+    "code": "VEX_VPMOVZXWD_YMM_XMMM128",
+    "mnemonic": "VPMOVZXWD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1281
+  },
+  {
+    "code": "VEX_VPACKSSWB_YMM_YMM_YMMM256",
+    "mnemonic": "VPACKSSWB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1270
+  },
+  {
+    "code": "VEX_VPADDQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPADDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1232
+  },
+  {
+    "code": "VEX_VPSLLD_YMM_YMM_IMM8",
+    "mnemonic": "VPSLLD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1096
+  },
+  {
+    "code": "VEX_VPSHUFHW_YMM_YMMM256_IMM8",
+    "mnemonic": "VPSHUFHW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1004
+  },
+  {
+    "code": "VEX_VFNMADD213SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFNMADD213SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 969
+  },
+  {
+    "code": "VEX_VFNMSUB132PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFNMSUB132PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 919
+  },
+  {
+    "code": "VEX_RORX_R32_RM32_IMM8",
+    "mnemonic": "RORX",
+    "features": [
+      "BMI2"
+    ],
+    "count": 917
+  },
+  {
+    "code": "VEX_VPMASKMOVD_M256_YMM_YMM",
+    "mnemonic": "VPMASKMOVD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 786
+  },
+  {
+    "code": "VEX_VPAND_YMM_YMM_YMMM256",
+    "mnemonic": "VPAND",
+    "features": [
+      "AVX2"
+    ],
+    "count": 765
+  },
+  {
+    "code": "VEX_BZHI_R64_RM64_R64",
+    "mnemonic": "BZHI",
+    "features": [
+      "BMI2"
+    ],
+    "count": 763
+  },
+  {
+    "code": "VEX_VPBROADCASTD_YMM_XMMM32",
+    "mnemonic": "VPBROADCASTD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 747
+  },
+  {
+    "code": "VEX_ANDN_R64_R64_RM64",
+    "mnemonic": "ANDN",
+    "features": [
+      "BMI1"
+    ],
+    "count": 734
+  },
+  {
+    "code": "VEX_VFMADD231PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFMADD231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 503
+  },
+  {
+    "code": "VEX_VPADDD_YMM_YMM_YMMM256",
+    "mnemonic": "VPADDD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 502
+  },
+  {
+    "code": "VEX_VPERMPD_YMM_YMMM256_IMM8",
+    "mnemonic": "VPERMPD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 496
+  },
+  {
+    "code": "VEX_VPBROADCASTW_XMM_XMMM16",
+    "mnemonic": "VPBROADCASTW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 488
+  },
+  {
+    "code": "VEX_SHRX_R64_RM64_R64",
+    "mnemonic": "SHRX",
+    "features": [
+      "BMI2"
+    ],
+    "count": 456
+  },
+  {
+    "code": "VEX_VFMSUB231SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFMSUB231SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 449
+  },
+  {
+    "code": "VEX_VPBLENDD_YMM_YMM_YMMM256_IMM8",
+    "mnemonic": "VPBLENDD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 444
+  },
+  {
+    "code": "VEX_VFMSUB213SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFMSUB213SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 432
+  },
+  {
+    "code": "VEX_VPSHUFLW_YMM_YMMM256_IMM8",
+    "mnemonic": "VPSHUFLW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 432
+  },
+  {
+    "code": "VEX_BEXTR_R64_RM64_R64",
+    "mnemonic": "BEXTR",
+    "features": [
+      "BMI1"
+    ],
+    "count": 430
+  },
+  {
+    "code": "VEX_VPSHUFB_YMM_YMM_YMMM256",
+    "mnemonic": "VPSHUFB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 423
+  },
+  {
+    "code": "VEX_VFNMADD231SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFNMADD231SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 420
+  },
+  {
+    "code": "VEX_VBROADCASTSS_YMM_XMM",
+    "mnemonic": "VBROADCASTSS",
+    "features": [
+      "AVX2"
+    ],
+    "count": 373
+  },
+  {
+    "code": "VEX_VPSHUFD_YMM_YMMM256_IMM8",
+    "mnemonic": "VPSHUFD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 362
+  },
+  {
+    "code": "VEX_VFNMSUB213SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFNMSUB213SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 304
+  },
+  {
+    "code": "VEX_VFNMADD132SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFNMADD132SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 289
+  },
+  {
+    "code": "VEX_VPMOVSXBD_YMM_XMMM64",
+    "mnemonic": "VPMOVSXBD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 285
+  },
+  {
+    "code": "VEX_VFMADD213SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFMADD213SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 274
+  },
+  {
+    "code": "LZCNT_R32_RM32",
+    "mnemonic": "LZCNT",
+    "features": [
+      "LZCNT"
+    ],
+    "count": 269
+  },
+  {
+    "code": "VEX_VPBLENDVB_YMM_YMM_YMMM256_YMM",
+    "mnemonic": "VPBLENDVB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 266
+  },
+  {
+    "code": "VEX_VPMASKMOVD_YMM_YMM_M256",
+    "mnemonic": "VPMASKMOVD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 253
+  },
+  {
+    "code": "VEX_VPSRLQ_YMM_YMM_IMM8",
+    "mnemonic": "VPSRLQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 244
+  },
+  {
+    "code": "VEX_VPMOVMSKB_R32_YMM",
+    "mnemonic": "VPMOVMSKB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 236
+  },
+  {
+    "code": "VEX_RORX_R64_RM64_IMM8",
+    "mnemonic": "RORX",
+    "features": [
+      "BMI2"
+    ],
+    "count": 236
+  },
+  {
+    "code": "VEX_VPERMPS_YMM_YMM_YMMM256",
+    "mnemonic": "VPERMPS",
+    "features": [
+      "AVX2"
+    ],
+    "count": 233
+  },
+  {
+    "code": "VEX_VPERMD_YMM_YMM_YMMM256",
+    "mnemonic": "VPERMD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 179
+  },
+  {
+    "code": "VEX_VPSLLVD_XMM_XMM_XMMM128",
+    "mnemonic": "VPSLLVD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 169
+  },
+  {
+    "code": "VEX_VPMASKMOVQ_M256_YMM_YMM",
+    "mnemonic": "VPMASKMOVQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 162
+  },
+  {
+    "code": "VEX_VFMADD213PD_XMM_XMM_XMMM128",
+    "mnemonic": "VFMADD213PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 152
+  },
+  {
+    "code": "VEX_VFMADD231SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFMADD231SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 138
+  },
+  {
+    "code": "VEX_VPMASKMOVQ_YMM_YMM_M256",
+    "mnemonic": "VPMASKMOVQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 135
+  },
+  {
+    "code": "VEX_VPSUBQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPSUBQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 134
+  },
+  {
+    "code": "VEX_VBROADCASTSD_YMM_XMM",
+    "mnemonic": "VBROADCASTSD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 132
+  },
+  {
+    "code": "VEX_VBROADCASTI128_YMM_M128",
+    "mnemonic": "VBROADCASTI128",
+    "features": [
+      "AVX2"
+    ],
+    "count": 131
+  },
+  {
+    "code": "VEX_VPSADBW_YMM_YMM_YMMM256",
+    "mnemonic": "VPSADBW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 129
+  },
+  {
+    "code": "VEX_VPSRLVD_XMM_XMM_XMMM128",
+    "mnemonic": "VPSRLVD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 122
+  },
+  {
+    "code": "VEX_VPADDB_YMM_YMM_YMMM256",
+    "mnemonic": "VPADDB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 106
+  },
+  {
+    "code": "VEX_VPSUBD_YMM_YMM_YMMM256",
+    "mnemonic": "VPSUBD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 104
+  },
+  {
+    "code": "TZCNT_R64_RM64",
+    "mnemonic": "TZCNT",
+    "features": [
+      "BMI1"
+    ],
+    "count": 103
+  },
+  {
+    "code": "VEX_VFNMSUB231SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFNMSUB231SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 100
+  },
+  {
+    "code": "VEX_VPANDN_YMM_YMM_YMMM256",
+    "mnemonic": "VPANDN",
+    "features": [
+      "AVX2"
+    ],
+    "count": 100
+  },
+  {
+    "code": "VEX_BLSI_R32_RM32",
+    "mnemonic": "BLSI",
+    "features": [
+      "BMI1"
+    ],
+    "count": 94
+  },
+  {
+    "code": "VEX_VPMULLD_YMM_YMM_YMMM256",
+    "mnemonic": "VPMULLD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 93
+  },
+  {
+    "code": "VEX_VFMSUB132SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFMSUB132SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 93
+  },
+  {
+    "code": "VEX_VPSRLW_YMM_YMM_IMM8",
+    "mnemonic": "VPSRLW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 93
+  },
+  {
+    "code": "VEX_VPMINUD_YMM_YMM_YMMM256",
+    "mnemonic": "VPMINUD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 89
+  },
+  {
+    "code": "VEX_VPSRLD_YMM_YMM_IMM8",
+    "mnemonic": "VPSRLD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 82
+  },
+  {
+    "code": "VEX_BZHI_R32_RM32_R32",
+    "mnemonic": "BZHI",
+    "features": [
+      "BMI2"
+    ],
+    "count": 82
+  },
+  {
+    "code": "VEX_VPUNPCKHDQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPUNPCKHDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 78
+  },
+  {
+    "code": "VEX_VPUNPCKLDQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPUNPCKLDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 78
+  },
+  {
+    "code": "VEX_VFNMADD231PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFNMADD231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 77
+  },
+  {
+    "code": "VEX_VPSLLQ_YMM_YMM_IMM8",
+    "mnemonic": "VPSLLQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 74
+  },
+  {
+    "code": "VEX_VFMADD231PD_YMM_YMM_YMMM256",
+    "mnemonic": "VFMADD231PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 72
+  },
+  {
+    "code": "VEX_VPBLENDW_YMM_YMM_YMMM256_IMM8",
+    "mnemonic": "VPBLENDW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 67
+  },
+  {
+    "code": "LZCNT_R64_RM64",
+    "mnemonic": "LZCNT",
+    "features": [
+      "LZCNT"
+    ],
+    "count": 66
+  },
+  {
+    "code": "VEX_VFMADD213PD_YMM_YMM_YMMM256",
+    "mnemonic": "VFMADD213PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 66
+  },
+  {
+    "code": "VEX_VFMSUB213PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFMSUB213PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 66
+  },
+  {
+    "code": "VEX_VPMOVZXBD_YMM_XMMM64",
+    "mnemonic": "VPMOVZXBD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 65
+  },
+  {
+    "code": "VEX_VPCMPGTD_YMM_YMM_YMMM256",
+    "mnemonic": "VPCMPGTD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 60
+  },
+  {
+    "code": "VEX_VPBROADCASTB_YMM_XMMM8",
+    "mnemonic": "VPBROADCASTB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 59
+  },
+  {
+    "code": "VEX_VPMOVZXDQ_YMM_XMMM128",
+    "mnemonic": "VPMOVZXDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 57
+  },
+  {
+    "code": "VEX_VFMADD132SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFMADD132SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 56
+  },
+  {
+    "code": "VEX_VFMADD132PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFMADD132PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 55
+  },
+  {
+    "code": "VEX_BLSI_R64_RM64",
+    "mnemonic": "BLSI",
+    "features": [
+      "BMI1"
+    ],
+    "count": 54
+  },
+  {
+    "code": "MOVBE_M16_R16",
+    "mnemonic": "MOVBE",
+    "features": [
+      "MOVBE"
+    ],
+    "count": 54
+  },
+  {
+    "code": "VEX_VPBROADCASTW_YMM_XMMM16",
+    "mnemonic": "VPBROADCASTW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 52
+  },
+  {
+    "code": "VEX_VPSRAD_YMM_YMM_IMM8",
+    "mnemonic": "VPSRAD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 49
+  },
+  {
+    "code": "VEX_VPACKUSWB_YMM_YMM_YMMM256",
+    "mnemonic": "VPACKUSWB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 49
+  },
+  {
+    "code": "MOVBE_R32_M32",
+    "mnemonic": "MOVBE",
+    "features": [
+      "MOVBE"
+    ],
+    "count": 48
+  },
+  {
+    "code": "VEX_VPMAXUD_YMM_YMM_YMMM256",
+    "mnemonic": "VPMAXUD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 47
+  },
+  {
+    "code": "MOVBE_M32_R32",
+    "mnemonic": "MOVBE",
+    "features": [
+      "MOVBE"
+    ],
+    "count": 46
+  },
+  {
+    "code": "VEX_VPMINSB_YMM_YMM_YMMM256",
+    "mnemonic": "VPMINSB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 46
+  },
+  {
+    "code": "VEX_VPMAXSB_YMM_YMM_YMMM256",
+    "mnemonic": "VPMAXSB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 46
+  },
+  {
+    "code": "VEX_VPMINSD_YMM_YMM_YMMM256",
+    "mnemonic": "VPMINSD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 44
+  },
+  {
+    "code": "VEX_VPMAXSD_YMM_YMM_YMMM256",
+    "mnemonic": "VPMAXSD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 44
+  },
+  {
+    "code": "VEX_VPCMPEQW_YMM_YMM_YMMM256",
+    "mnemonic": "VPCMPEQW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 44
+  },
+  {
+    "code": "VEX_VPMINUB_YMM_YMM_YMMM256",
+    "mnemonic": "VPMINUB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 44
+  },
+  {
+    "code": "VEX_VFMSUB231SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFMSUB231SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 41
+  },
+  {
+    "code": "VEX_VPMAXSW_YMM_YMM_YMMM256",
+    "mnemonic": "VPMAXSW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 40
+  },
+  {
+    "code": "VEX_VPMINSW_YMM_YMM_YMMM256",
+    "mnemonic": "VPMINSW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 40
+  },
+  {
+    "code": "VEX_VPSLLVD_YMM_YMM_YMMM256",
+    "mnemonic": "VPSLLVD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 39
+  },
+  {
+    "code": "VEX_VPSLLVQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPSLLVQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 38
+  },
+  {
+    "code": "VEX_VPMULUDQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPMULUDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 37
+  },
+  {
+    "code": "VEX_VPMINUW_YMM_YMM_YMMM256",
+    "mnemonic": "VPMINUW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 36
+  },
+  {
+    "code": "VEX_VPSRLVQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPSRLVQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 35
+  },
+  {
+    "code": "VEX_VFNMADD231SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFNMADD231SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 34
+  },
+  {
+    "code": "VEX_VPMAXUB_YMM_YMM_YMMM256",
+    "mnemonic": "VPMAXUB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 34
+  },
+  {
+    "code": "MOVBE_R64_M64",
+    "mnemonic": "MOVBE",
+    "features": [
+      "MOVBE"
+    ],
+    "count": 33
+  },
+  {
+    "code": "VEX_VPSLLVQ_XMM_XMM_XMMM128",
+    "mnemonic": "VPSLLVQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 33
+  },
+  {
+    "code": "VEX_VPMOVSXDQ_YMM_XMMM128",
+    "mnemonic": "VPMOVSXDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 32
+  },
+  {
+    "code": "VEX_VPMAXUW_YMM_YMM_YMMM256",
+    "mnemonic": "VPMAXUW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 32
+  },
+  {
+    "code": "VEX_VPMOVSXWQ_YMM_XMMM64",
+    "mnemonic": "VPMOVSXWQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 30
+  },
+  {
+    "code": "VEX_VPCMPEQB_YMM_YMM_YMMM256",
+    "mnemonic": "VPCMPEQB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 30
+  },
+  {
+    "code": "VEX_SARX_R32_RM32_R32",
+    "mnemonic": "SARX",
+    "features": [
+      "BMI2"
+    ],
+    "count": 28
+  },
+  {
+    "code": "MOVBE_R16_M16",
+    "mnemonic": "MOVBE",
+    "features": [
+      "MOVBE"
+    ],
+    "count": 26
+  },
+  {
+    "code": "VEX_VFNMADD132PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFNMADD132PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 26
+  },
+  {
+    "code": "VEX_VFMADD231PD_XMM_XMM_XMMM128",
+    "mnemonic": "VFMADD231PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 25
+  },
+  {
+    "code": "VEX_VPMOVZXBQ_YMM_XMMM32",
+    "mnemonic": "VPMOVZXBQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 25
+  },
+  {
+    "code": "VEX_VFMSUB231PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFMSUB231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 24
+  },
+  {
+    "code": "VEX_VPMOVSXWD_YMM_XMMM128",
+    "mnemonic": "VPMOVSXWD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 24
+  },
+  {
+    "code": "MOVBE_M64_R64",
+    "mnemonic": "MOVBE",
+    "features": [
+      "MOVBE"
+    ],
+    "count": 22
+  },
+  {
+    "code": "VEX_VPSLLQ_YMM_YMM_XMMM128",
+    "mnemonic": "VPSLLQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 22
+  },
+  {
+    "code": "VEX_VPERM2I128_YMM_YMM_YMMM256_IMM8",
+    "mnemonic": "VPERM2I128",
+    "features": [
+      "AVX2"
+    ],
+    "count": 21
+  },
+  {
+    "code": "VEX_VFNMADD213PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFNMADD213PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 20
+  },
+  {
+    "code": "EVEX_VPMAXUQ_XMM_K1Z_XMM_XMMM128B64",
+    "mnemonic": "VPMAXUQ",
+    "features": [
+      "AVX512VL",
+      "AVX512F"
+    ],
+    "count": 20
+  },
+  {
+    "code": "EVEX_VPMINUQ_XMM_K1Z_XMM_XMMM128B64",
+    "mnemonic": "VPMINUQ",
+    "features": [
+      "AVX512VL",
+      "AVX512F"
+    ],
+    "count": 20
+  },
+  {
+    "code": "INSERTQ_XMM_XMM_IMM8_IMM8",
+    "mnemonic": "INSERTQ",
+    "features": [
+      "SSE4A"
+    ],
+    "count": 19
+  },
+  {
+    "code": "VEX_VPADDW_YMM_YMM_YMMM256",
+    "mnemonic": "VPADDW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 19
+  },
+  {
+    "code": "VEX_VPSUBW_YMM_YMM_YMMM256",
+    "mnemonic": "VPSUBW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 17
+  },
+  {
+    "code": "VEX_VPMULDQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPMULDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 17
+  },
+  {
+    "code": "VEX_VPCMPGTW_YMM_YMM_YMMM256",
+    "mnemonic": "VPCMPGTW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 17
+  },
+  {
+    "code": "VEX_VPCMPGTB_YMM_YMM_YMMM256",
+    "mnemonic": "VPCMPGTB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 17
+  },
+  {
+    "code": "VEX_VPSRLVD_YMM_YMM_YMMM256",
+    "mnemonic": "VPSRLVD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 15
+  },
+  {
+    "code": "VEX_VPMOVSXBW_YMM_XMMM128",
+    "mnemonic": "VPMOVSXBW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 15
+  },
+  {
+    "code": "VEX_VPACKUSDW_YMM_YMM_YMMM256",
+    "mnemonic": "VPACKUSDW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 12
+  },
+  {
+    "code": "VEX_VFMSUB231PD_XMM_XMM_XMMM128",
+    "mnemonic": "VFMSUB231PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 12
+  },
+  {
+    "code": "VEX_VPSUBB_YMM_YMM_YMMM256",
+    "mnemonic": "VPSUBB",
+    "features": [
+      "AVX2"
+    ],
+    "count": 12
+  },
+  {
+    "code": "VEX_VPMASKMOVD_XMM_XMM_M128",
+    "mnemonic": "VPMASKMOVD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 10
+  },
+  {
+    "code": "CLZEROQ",
+    "mnemonic": "CLZERO",
+    "features": [
+      "CLZERO"
+    ],
+    "count": 10
+  },
+  {
+    "code": "VEX_VPHADDD_YMM_YMM_YMMM256",
+    "mnemonic": "VPHADDD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 9
+  },
+  {
+    "code": "VEX_VFMADD132PD_YMM_YMM_YMMM256",
+    "mnemonic": "VFMADD132PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 8
+  },
+  {
+    "code": "VEX_BLSR_R64_RM64",
+    "mnemonic": "BLSR",
+    "features": [
+      "BMI1"
+    ],
+    "count": 8
+  },
+  {
+    "code": "VEX_VPSUBUSW_YMM_YMM_YMMM256",
+    "mnemonic": "VPSUBUSW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 8
+  },
+  {
+    "code": "CLWB_M8",
+    "mnemonic": "CLWB",
+    "features": [
+      "CLWB"
+    ],
+    "count": 8
+  },
+  {
+    "code": "EVEX_VPMINSQ_XMM_K1Z_XMM_XMMM128B64",
+    "mnemonic": "VPMINSQ",
+    "features": [
+      "AVX512VL",
+      "AVX512F"
+    ],
+    "count": 8
+  },
+  {
+    "code": "EVEX_VPMAXSQ_XMM_K1Z_XMM_XMMM128B64",
+    "mnemonic": "VPMAXSQ",
+    "features": [
+      "AVX512VL",
+      "AVX512F"
+    ],
+    "count": 8
+  },
+  {
+    "code": "VEX_VFNMADD213SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFNMADD213SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 7
+  },
+  {
+    "code": "VEX_VPSLLDQ_YMM_YMM_IMM8",
+    "mnemonic": "VPSLLDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 7
+  },
+  {
+    "code": "VEX_VFNMSUB132SS_XMM_XMM_XMMM32",
+    "mnemonic": "VFNMSUB132SS",
+    "features": [
+      "FMA"
+    ],
+    "count": 7
+  },
+  {
+    "code": "VEX_VFMSUB132PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFMSUB132PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 7
+  },
+  {
+    "code": "VEX_VFNMSUB231SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFNMSUB231SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 6
+  },
+  {
+    "code": "VEX_VPSRLVQ_XMM_XMM_XMMM128",
+    "mnemonic": "VPSRLVQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 6
+  },
+  {
+    "code": "ADCX_R64_RM64",
+    "mnemonic": "ADCX",
+    "features": [
+      "ADX"
+    ],
+    "count": 6
+  },
+  {
+    "code": "VEX_VFNMADD231PD_XMM_XMM_XMMM128",
+    "mnemonic": "VFNMADD231PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 5
+  },
+  {
+    "code": "VEX_VPMASKMOVD_M128_XMM_XMM",
+    "mnemonic": "VPMASKMOVD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 5
+  },
+  {
+    "code": "VEX_VPMOVZXBW_YMM_XMMM128",
+    "mnemonic": "VPMOVZXBW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 5
+  },
+  {
+    "code": "ADOX_R64_RM64",
+    "mnemonic": "ADOX",
+    "features": [
+      "ADX"
+    ],
+    "count": 5
+  },
+  {
+    "code": "VEX_VPUNPCKLQDQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPUNPCKLQDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 4
+  },
+  {
+    "code": "VEX_VFMSUB132SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFMSUB132SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 4
+  },
+  {
+    "code": "VEX_VPSRLD_YMM_YMM_XMMM128",
+    "mnemonic": "VPSRLD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 4
+  },
+  {
+    "code": "VEX_VFMSUB213PD_XMM_XMM_XMMM128",
+    "mnemonic": "VFMSUB213PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 4
+  },
+  {
+    "code": "VEX_VPMULLW_YMM_YMM_YMMM256",
+    "mnemonic": "VPMULLW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 4
+  },
+  {
+    "code": "VEX_VFNMSUB231PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFNMSUB231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 4
+  },
+  {
+    "code": "VEX_VPALIGNR_YMM_YMM_YMMM256_IMM8",
+    "mnemonic": "VPALIGNR",
+    "features": [
+      "AVX2"
+    ],
+    "count": 4
+  },
+  {
+    "code": "VEX_VPMADDWD_YMM_YMM_YMMM256",
+    "mnemonic": "VPMADDWD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 4
+  },
+  {
+    "code": "VEX_VPUNPCKHBW_YMM_YMM_YMMM256",
+    "mnemonic": "VPUNPCKHBW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 3
+  },
+  {
+    "code": "VEX_VPUNPCKLBW_YMM_YMM_YMMM256",
+    "mnemonic": "VPUNPCKLBW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 3
+  },
+  {
+    "code": "VEX_SARX_R64_RM64_R64",
+    "mnemonic": "SARX",
+    "features": [
+      "BMI2"
+    ],
+    "count": 3
+  },
+  {
+    "code": "VEX_VFNMSUB213PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFNMSUB213PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 3
+  },
+  {
+    "code": "VEX_VFNMSUB231PD_YMM_YMM_YMMM256",
+    "mnemonic": "VFNMSUB231PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 3
+  },
+  {
+    "code": "VEX_VPSRLDQ_YMM_YMM_IMM8",
+    "mnemonic": "VPSRLDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 3
+  },
+  {
+    "code": "VEX_VPSLLD_YMM_YMM_XMMM128",
+    "mnemonic": "VPSLLD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VFNMADD132SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFNMADD132SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VPSLLW_YMM_YMM_IMM8",
+    "mnemonic": "VPSLLW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VPUNPCKLWD_YMM_YMM_YMMM256",
+    "mnemonic": "VPUNPCKLWD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VPSRAVD_XMM_XMM_XMMM128",
+    "mnemonic": "VPSRAVD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VFMADDSUB231PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFMADDSUB231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 2
+  },
+  {
+    "code": "MONITORXQ",
+    "mnemonic": "MONITORX",
+    "features": [
+      "MONITORX"
+    ],
+    "count": 2
+  },
+  {
+    "code": "MWAITX",
+    "mnemonic": "MWAITX",
+    "features": [
+      "MONITORX"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VPUNPCKHQDQ_YMM_YMM_YMMM256",
+    "mnemonic": "VPUNPCKHQDQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VFNMSUB132PS_YMM_YMM_YMMM256",
+    "mnemonic": "VFNMSUB132PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VFNMADD213PD_XMM_XMM_XMMM128",
+    "mnemonic": "VFNMADD213PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VPSRLQ_YMM_YMM_XMMM128",
+    "mnemonic": "VPSRLQ",
+    "features": [
+      "AVX2"
+    ],
+    "count": 2
+  },
+  {
+    "code": "VEX_VFNMSUB213PD_XMM_XMM_XMMM128",
+    "mnemonic": "VFNMSUB213PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 1
+  },
+  {
+    "code": "VEX_VFMADD132PD_XMM_XMM_XMMM128",
+    "mnemonic": "VFMADD132PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 1
+  },
+  {
+    "code": "VEX_VFMSUBADD231PS_XMM_XMM_XMMM128",
+    "mnemonic": "VFMSUBADD231PS",
+    "features": [
+      "FMA"
+    ],
+    "count": 1
+  },
+  {
+    "code": "VEX_VFNMSUB213PD_YMM_YMM_YMMM256",
+    "mnemonic": "VFNMSUB213PD",
+    "features": [
+      "FMA"
+    ],
+    "count": 1
+  },
+  {
+    "code": "VEX_VPUNPCKHWD_YMM_YMM_YMMM256",
+    "mnemonic": "VPUNPCKHWD",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1
+  },
+  {
+    "code": "VEX_VFNMSUB213SD_XMM_XMM_XMMM64",
+    "mnemonic": "VFNMSUB213SD",
+    "features": [
+      "FMA"
+    ],
+    "count": 1
+  },
+  {
+    "code": "VEX_VPHADDW_YMM_YMM_YMMM256",
+    "mnemonic": "VPHADDW",
+    "features": [
+      "AVX2"
+    ],
+    "count": 1
+  }
+]

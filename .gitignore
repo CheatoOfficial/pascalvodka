@@ -1,7 +1,10 @@
 /target/
+/target-legacy/
 /dist/
 /Run-Bench.ps1
 node_modules/
+__pycache__/
+*.pyc
 /apps/launcher/src-tauri/target/
 /apps/launcher/dist/
 /launcher/src-tauri/target/

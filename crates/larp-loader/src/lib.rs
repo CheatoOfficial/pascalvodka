@@ -62,7 +62,7 @@ pub use tls::title_tls_index;
 pub use tls_watch::{TlsWatchCounts, tls_watch_counts};
 pub use windows::{
     BindReport, LoadedImage, MissingImport, SlotError, WithTitleDlls, load, load_title_dll,
-    load_title_dlls,
+    load_title_dlls, reserve_ivb_tls_scratch,
 };
 
 /// `DLL_PROCESS_ATTACH`, for TLS callbacks.

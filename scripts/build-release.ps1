@@ -152,6 +152,7 @@ $repo = (Get-Item -LiteralPath (Join-Path $PSScriptRoot '..')).FullName
 if (-not $TargetDir) { $TargetDir = Join-Path $repo 'target' }
 $TargetDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($TargetDir)
 $launcherTargetDir = Join-Path $TargetDir 'launcher'
+$legacyTargetDir = Join-Path $TargetDir 'avx1'
 $targetTriple = 'x86_64-pc-windows-msvc'
 $launcherDir = Join-Path $repo 'launcher'
 
@@ -190,10 +191,11 @@ if ($BenchRepo) {
 }
 
 $exe = Join-Path $TargetDir "$targetTriple\release\vodka.exe"
+$legacyExe = Join-Path $legacyTargetDir "$targetTriple\release\vodka.exe"
 $launcherExe = Join-Path $launcherTargetDir 'release\larp-launcher.exe'
 
 if ($SkipBuild) {
-    foreach ($path in @($exe, $launcherExe)) {
+    foreach ($path in @($exe, $legacyExe, $launcherExe)) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             throw "Release executable missing at '$path'. Run the script without -SkipBuild first."
         }
@@ -245,6 +247,17 @@ if ($SkipBuild) {
         VODKA_BUILD_ID = $buildId
     } { cargo build --release --locked -p larp --target $targetTriple }
 
+    # vodka-avx1.exe: legacy CPU build (AVX1/Ivy Bridge, no AVX2), separate target dir.
+    Invoke-Build $repo @{
+        DXC = $dxc
+        RUSTFLAGS = '-C target-cpu=ivybridge'
+        CARGO_ENCODED_RUSTFLAGS = $null
+        CARGO_TARGET_DIR = $legacyTargetDir
+        CARGO_PROFILE_RELEASE_LTO = 'fat'
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS = '1'
+        VODKA_BUILD_ID = $buildId
+    } { cargo build --release --locked -p larp --target $targetTriple }
+
     # Embed the web UI built above.
     Invoke-Build (Join-Path $launcherDir 'src-tauri') @{
         RUSTFLAGS = $null
@@ -255,6 +268,7 @@ if ($SkipBuild) {
 }
 
 Assert-BuildId 'vodka.exe' ([IO.File]::ReadAllBytes($exe)) $buildId
+Assert-BuildId 'vodka-avx1.exe' ([IO.File]::ReadAllBytes($legacyExe)) $buildId
 Assert-BuildId 'vodka-launcher.exe' ([IO.File]::ReadAllBytes($launcherExe)) $buildId
 
 # build.rs writes shader output below the checkout, independent of CARGO_TARGET_DIR.
@@ -333,7 +347,7 @@ $payload = Join-Path $stage $package
 $backup = Join-Path $stage 'previous'
 $makensis = if (-not $SkipInstaller) { Find-Makensis } else { $null }
 
-$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CREDITS.md', 'CHANGELOG.md', 'Run-Pascal.cmd', 'Install.cmd', 'd3d12.dll', 'ambient-live.txt', 'ambient-live-defaut.txt')
+$rootFiles = @('vodka.exe', 'vodka-avx1.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CREDITS.md', 'CHANGELOG.md', 'Run-Pascal.cmd', 'Run-Pascal-AVX1.cmd', 'Install.cmd', 'd3d12.dll', 'ambient-live.txt', 'ambient-live-defaut.txt')
 $copies = [ordered]@{
     'LICENSE' = 'LICENSE'
     'README.md' = 'README.md'
@@ -344,6 +358,13 @@ $copies = [ordered]@{
     'scripts/import-game.ps1' = 'scripts\import-game.ps1'
     'scripts/bench.ps1' = 'scripts\bench.ps1'
     'Run-Pascal.cmd' = 'Run-Pascal.cmd'
+    'Run-Pascal-AVX1.cmd' = 'Run-Pascal-AVX1.cmd'
+    'tools/ivb/aot_patch_pe.py' = 'tools\ivb\aot_patch_pe.py'
+    'tools/ivb/ivb_lower.py' = 'tools\ivb\ivb_lower.py'
+    'tools/ivb/exact_codes.json' = 'tools\ivb\exact_codes.json'
+    'tools/ivb/requirements.txt' = 'tools\ivb\requirements.txt'
+    'tools/ivb/README.md' = 'tools\ivb\README.md'
+    'tools/ivb/make-ivb-images.cmd' = 'tools\ivb\make-ivb-images.cmd'
     'Install.cmd' = 'Install.cmd'
     'ambient-live.txt' = 'ambient-live.txt'
     'ambient-live-defaut.txt' = 'ambient-live-defaut.txt'
@@ -403,6 +424,7 @@ if (Test-Path -LiteralPath $release) {
 try {
     New-Item -ItemType Directory -Path $payload -Force | Out-Null
     Copy-Item -LiteralPath $exe -Destination (Join-Path $payload 'vodka.exe')
+    Copy-Item -LiteralPath $legacyExe -Destination (Join-Path $payload 'vodka-avx1.exe')
     Copy-Item -LiteralPath $launcherExe -Destination (Join-Path $payload 'vodka-launcher.exe')
     foreach ($name in $copies.Keys) {
         $dest = Join-Path $payload $name
@@ -422,7 +444,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = Join-Path $stage $zipName
-    $entryNames = @('vodka.exe', 'vodka-launcher.exe') + @($copies.Keys) + $benchNames +
+    $entryNames = @('vodka.exe', 'vodka-avx1.exe', 'vodka-launcher.exe') + @($copies.Keys) + $benchNames +
         @($shaderFiles | ForEach-Object { "shader-replace/$($_.Name)" })
     $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
     try {
@@ -441,7 +463,7 @@ try {
         foreach ($entry in $archive.Entries) { $entries[$entry.FullName] = $entry }
         $missing = @($entryNames | Where-Object { -not $entries.ContainsKey($_) })
         if ($missing) { throw "The zip is missing: $($missing -join ', ')." }
-        foreach ($name in @('vodka.exe', 'vodka-launcher.exe')) {
+        foreach ($name in @('vodka.exe', 'vodka-avx1.exe', 'vodka-launcher.exe')) {
             $memory = New-Object IO.MemoryStream
             $stream = $entries[$name].Open()
             try { $stream.CopyTo($memory) } finally { $stream.Dispose() }

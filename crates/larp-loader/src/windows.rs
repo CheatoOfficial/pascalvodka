@@ -49,14 +49,87 @@ pub struct BindReport {
     pub missing: Vec<MissingImport>,
 }
 
+/// Reserves TLS slots `32..47` (`TEB` offsets `0x1580..0x1600`, 128 bytes per thread)
+/// as zero-stack, zero-flag per-thread scratch space for AOT Ivy Bridge trampolines.
+/// Must be called at the very start of `main()` before other subsystems allocate TLS slots.
+pub fn reserve_ivb_tls_scratch() {
+    use std::sync::Once;
+    use windows_sys::Win32::System::Threading::{TLS_OUT_OF_INDEXES, TlsAlloc, TlsFree};
+
+    static INIT: Once = Once::new();
+    INIT.call_once(|| {
+        let mut lower = Vec::new();
+        let mut owned = 0usize;
+        loop {
+            // SAFETY: plain Win32 TLS slot allocation.
+            let idx = unsafe { TlsAlloc() };
+            assert_ne!(idx, TLS_OUT_OF_INDEXES, "TlsAlloc exhausted while reserving IVB scratch");
+            if (32..48).contains(&idx) {
+                owned += 1;
+                if owned == 16 {
+                    break;
+                }
+            } else {
+                assert!(
+                    idx < 32,
+                    "TLS slot {idx} in 32..47 was already taken before reserve_ivb_tls_scratch()"
+                );
+                lower.push(idx);
+            }
+        }
+        for idx in lower {
+            // SAFETY: freeing temporary lower slots we just allocated above.
+            unsafe { TlsFree(idx) };
+        }
+    });
+}
+
+/// An AOT-translated title image (`victory-ivb-<hash16>.dll`, from the legacy
+/// AVX1 CPU translator) for an image whose original bytes hash to the name.
+fn find_ivb_image(dir: &Path, name: &str) -> Option<PathBuf> {
+    if std::env::var_os("LARP_NO_IVB").is_some_and(|v| v == "1") {
+        return None;
+    }
+    for env_key in ["LARP_IVB_DIR"] {
+        if let Some(custom) = std::env::var_os(env_key).filter(|v| !v.is_empty()) {
+            let p = PathBuf::from(custom).join(name);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+    let direct = dir.join(name);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    if let Some(parent) = dir.parent() {
+        let up = parent.join(name);
+        if up.is_file() {
+            return Some(up);
+        }
+    }
+    None
+}
+
 /// Writes the prepared copy into `dir` and maps it with the Windows loader.
 ///
 /// `dir` receives derived game data, so it must be outside the repository.
 pub fn load(prepared: &PreparedImage, dir: &Path) -> Result<LoadedImage> {
+    reserve_ivb_tls_scratch();
     larp_core::ensure_outside_repo(dir)?;
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
-    let path = dir.join(prepared.file_name());
-    write_if_changed(&path, &prepared.bytes)?;
+    let ivb_name = format!("victory-ivb-{}.dll", &prepared.original_hash.to_hex()[..16]);
+    let path = match find_ivb_image(dir, &ivb_name) {
+        Some(ivb_path) => {
+            tracing::info!(path = %ivb_path.display(), "loading AOT Ivy Bridge translated module");
+            ivb_path
+        }
+        None => {
+            let p = dir.join(prepared.file_name());
+            write_if_changed(&p, &prepared.bytes)?;
+            p
+        }
+    };
 
     let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
     // SAFETY: `wide` is a NUL-terminated path. The image has no entry point

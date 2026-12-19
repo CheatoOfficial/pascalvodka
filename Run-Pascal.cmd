@@ -106,5 +106,6 @@ set "LARP_SKIP_INTRO=1"
 rem --- diagnostics -------------------------------------------------
 set "LARP_HITCH_MS=70"
 
-"%~dp0vodka.exe" run "%GAME_EXE%" --execute --console series-s
+if not defined VODKA_EXE set "VODKA_EXE=%~dp0vodka.exe"
+"%VODKA_EXE%" run "%GAME_EXE%" --execute --console series-s
 exit /b %ERRORLEVEL%

@@ -56,7 +56,8 @@ These projects are credited in VODKA's own credit list; their code, fixes or ref
 - **OceanDrive**, by SpaYco and contributors — async PSO compilation and shader-heap setup.
 - **Upstream `larpcity/larp`** contributors — the CPU/GPU/DXR/shader improvements integrated into VODKA.
 - **GIMZZY** — audio crackling fixes, RAM/VRAM leak cures and GPU overlap improvements.
-- **DropItLikeItsHot** (`RicerBoy/DropItLikeItsHot`), **MiniXS** (`Androtim/MiniXS`) and **Boxon** (`CaullenOmdahl/Boxon`) — descriptor, watch and worker fixes.
+- **DropItLikeItsHot** (`RicerBoy/DropItLikeItsHot`), **MiniXS** (`Androtim/MiniXS`) and **Boxon** (`CaullenOmdahl/Boxon`) - descriptor, watch and worker fixes.
+- **`qwowoodkdjdjrrbfj`** - the AVX1 (Ivy Bridge) static title-image translator prototype shared in [skuza-oss/vodka#815](https://github.com/skuza-oss/vodka/issues/815) (GPL-3.0-or-later), adapted in `tools/ivb/` for the legacy CPU mode of PascalVODKA.
 
 Third-party runtime components keep their own licenses: FSR 3.1 (AMD), DLSS/Streamline (NVIDIA), SDL3 (zlib), and the DirectX Shader Compiler (LLVM/Microsoft).
 

@@ -1,3 +1,35 @@
+## 0.9.8 - legacy CPUs without AVX2 (AVX1 / Ivy Bridge build + title-image translator)
+
+- **AVX1 runtime (`vodka-avx1.exe`)**: built with `-C target-cpu=ivybridge`
+  (AVX1 + SSE4.2 + F16C, no AVX2/FMA/BMI). It emits no `VODKA-CPU:x86-64-v3;`
+  marker, so it starts on pre-Haswell CPUs. The launcher now loads `cpu.rs`
+  and, when the configured `vodka.exe` carries the v3 marker and the CPU lacks
+  the features, automatically launches the sibling `vodka-avx1.exe`
+  (`cpu::chosen`), or reports the missing features with a pointer to the
+  translator if the legacy exe is absent. `Run-Pascal.cmd` accepts a
+  `VODKA_EXE` override; `Run-Pascal-AVX1.cmd` selects the legacy runtime.
+- **Static AOT title-image translator (`tools\ivb\`)**: the AVX1 lowerer
+  prototype shared in skuza-oss/vodka#815 (GPL-3.0-or-later), adapted for this
+  fork: no `victory.exe` dependency (BLAKE3 in Python), Python preparation
+  byte-identical to this fork's `larp-loader` prepare (imports, TLS callbacks,
+  FORCE_INTEGRITY, Ultra GI range repair), `--game-dir` / `--out-dir` CLI and
+  `make-ivb-images.cmd`. It rewrites the six Xbox Series title PE images
+  (AVX2/FMA/BMI/ADX/LZCNT/MOVBE/SSE4A/CLZERO/MONITORX/MWAITX/EVEX ->
+  Ivy Bridge AVX1+SSE4.2+F16C; 386k sites in the game executable) into
+  `victory-ivb-<hash16>.dll`; nothing proprietary is shipped.
+- **Loader support (`larp-loader`)**: `reserve_ivb_tls_scratch()` reserves TLS
+  slots 32..47 (128 bytes of TEB scratch) first thing in `main()`;
+  `load()` uses `victory-ivb-<hash16>.dll` from the cache images folder,
+  `LARP_IVB_DIR` or beside it when present, falling back to the normal
+  prepared image (`LARP_NO_IVB=1` forces the stock path).
+- Validated live on a GTX 1080 Ti (AVX2 host running the AVX1 runtime and
+  translated images): all five used `victory-ivb-*.dll` loaded via
+  `loading AOT Ivy Bridge translated module`, startup/menu in ~40 s on the
+  warm cache, world entered and rendered correctly, steady tick 30 base /
+  p10 30 (~60 shown), 0 stalls, resolve 0 failed. **Sandy Bridge (i5-2500K) is
+  not supported yet**: those CPUs lack F16C, which the title executes. See
+  `docs/legacy-avx1-cpu.md`.
+
 ## 0.9.7 - live F10 lighting presets (Day / indoor and Night / contrast)
 
 - **F10: live Lighting preset** (#97, #98). The F10 settings menu's Picture

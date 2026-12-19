@@ -250,6 +250,7 @@ enum Console {
 }
 
 fn main() -> Result<()> {
+    larp_loader::reserve_ivb_tls_scratch();
     agility::choose();
     #[cfg(windows)]
     tune_allocator();

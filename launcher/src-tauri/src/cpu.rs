@@ -79,6 +79,22 @@ pub fn incompatibility(exe: &Path) -> Option<String> {
     check(&unavailable(), || marked_v3(std::fs::File::open(exe)?))
 }
 
+/// The runtime to launch: `exe` when this CPU can run its x86-64-v3 build (or it
+/// is a legacy build), else the sibling `vodka-avx1.exe` AVX1 build if present.
+pub fn chosen(exe: &Path) -> Result<std::path::PathBuf, String> {
+    let Some(reason) = incompatibility(exe) else {
+        return Ok(exe.to_path_buf());
+    };
+    let legacy = exe.with_file_name("vodka-avx1.exe");
+    if legacy.is_file() {
+        return Ok(legacy);
+    }
+    Err(format!(
+        "{reason} Put vodka-avx1.exe (AVX1 legacy build) beside vodka.exe and generate the \
+         translated images with tools\\ivb (see README: Legacy CPUs without AVX2)."
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -291,7 +291,8 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
         !config::is_launcher_exe(&paths.larp_exe),
         "VODKA Executable is set to vodka-launcher.exe (the launcher itself). Select vodka.exe in Settings -> Game & Paths."
     );
-    let mut child = command(&paths.larp_exe);
+    let exe = crate::cpu::chosen(&paths.larp_exe).map_err(anyhow::Error::msg)?;
+    let mut child = command(&exe);
     child.current_dir(root);
     child
         .stdin(Stdio::null())
