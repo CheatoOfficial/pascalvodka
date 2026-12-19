@@ -31,9 +31,34 @@ With the stand-in off, no RT structures built and no hardware GI, interiors are 
 
 Since 0.9.6 the launcher's Game tab has a **Pascal Lighting Profile** switch (On by default). Turning it Off leaves the four ambient variables unset so the title's own lighting runs (the 0.9.0 Play look outdoors and at night, #88) while `LARP_SKIP_PIPELINES` stays on to keep the white-grain programs out. Unit test: `play_can_turn_the_gtx10_lighting_profile_off`.
 
+## Live F10 lighting preset (0.9.7)
+
+The launcher switch only applies at startup, and the shipped `ambient=6` /
+`night=0.9` profile is a Day / indoor compromise: at night it lifts dark areas
+uniformly and flattens shadows, while turning it off leaves dark interiors
+unlit and clips lamps and windows. Since 0.9.7 the F10 settings menu (Picture
+page) has **Lighting preset** (`lighting_preset` in `settings.ini`), applied
+live by the layer without a restart:
+
+- `file` (default): follow `ambient-live.txt` (`ambient=` / `night=`) and the
+  launcher's profile, as before.
+- `day / indoor`: `ambient=6`, `night=0.9` (the shipped profile).
+- `night / contrast`: `ambient=1`, `night=0.01` (deep night shadows, lamps and
+  wet-road reflections stand out).
+
+The two pairs can be customized to taste with the live-file keys
+`preset_day=<ambient>,<night>` and `preset_night=<ambient>,<night>` (defaults
+`6,0.9` and `1,0.01`), read again within 0.5 s of an edit. Other live keys
+(`specular=0`, `raymiss=1`, `self`, `calm`, ...) are unchanged by the preset.
+The choice is saved in the F10 `settings.ini` and read at startup, so a selected
+preset survives a restart while `file` returns control to `ambient-live.txt`.
+Log lines: `ambient lighting preset: updated live from F10 menu` and
+`ambient lighting preset values: updated live`.
+
 ## Check
 
 - Launch through the launcher's Play button on a GTX 10 card. The log must have no `reflections' miss program left out` line, the 5-second `stand-in: ...` line must show `ran` above 0, and none of the three hashes above may log `runs with its walks`.
+- In game, open F10 -> Picture -> **Lighting preset**: `night / contrast` should deepen outdoor night shadows and contrast within a frame; `day / indoor` should restore interior fill; `file` should match `ambient-live.txt`. Editing `preset_day=` / `preset_night=` in `ambient-live.txt` should change the preset without a restart.
 - In the Chapter 3 house in daylight: the TV keeps its picture, string lights have no giant star flares, and dark hallways have no blue-white specks.
 - The phone screen is readable outdoors with the 0.9.3 `/2048` ramp (`docs/phone-daylight-regression.md`).
 

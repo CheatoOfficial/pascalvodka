@@ -91,6 +91,9 @@ pub enum Target {
     PanelScale,
     /// Live override of the launcher rain fix. Default follows LARP_RAIN_FIX.
     RainFix,
+    /// Live indirect-light preset (`larp_gpu::ambient::set_lighting_preset`):
+    /// 0 follows `ambient-live.txt` (default), 1 Day / indoor, 2 Night / contrast.
+    AmbientPreset,
 }
 
 impl Target {
@@ -120,6 +123,7 @@ impl Target {
             Target::DisplayMode => Some("borderless"),
             Target::Hdr => Some("off"),
             Target::RainFix => Some("launcher"),
+            Target::AmbientPreset => Some("file"),
             Target::DrawScale | Target::CrowdDensity | Target::TrafficDensity | Target::PanelScale => Some("100%"),
         }
     }
@@ -151,7 +155,8 @@ impl Target {
             | Target::CrowdDensity
             | Target::TrafficDensity
             | Target::PanelScale
-            | Target::RainFix => false,
+            | Target::RainFix
+            | Target::AmbientPreset => false,
         }
     }
 }
@@ -853,6 +858,16 @@ pub const SETTINGS: &[Setting] = &[
         env: None,
     },
     Setting {
+        key: "lighting_preset",
+        page: Page::Picture,
+        label: "Lighting preset",
+        about: "Live preset: file = ambient-live.txt; day / indoor = 6, 0.9; night / contrast = 1, 0.01 (ambient, night; edit preset_day= / preset_night=).",
+        target: Target::AmbientPreset,
+        choices: &[c("file", 0.0), c("day / indoor", 1.0), c("night / contrast", 2.0)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
         key: "panel_scale",
         page: Page::Picture,
         label: "Performance overlay size",
@@ -1038,6 +1053,19 @@ mod tests {
         assert_eq!(def.target.layer_default(), Some("launcher"));
         assert!(!def.target.in_block() && !def.at_launch() && !def.ini_only());
         assert!(def.label.len() < 32 && lines(def.about, 74) <= 2);
+    }
+
+    #[test]
+    fn lighting_preset_is_a_live_picture_setting() {
+        let def = SETTINGS.iter().find(|s| s.key == "lighting_preset").unwrap();
+        assert_eq!(def.page, Page::Picture);
+        assert_eq!(def.target, Target::AmbientPreset);
+        assert_eq!(def.when, When::Now);
+        assert_eq!(def.choices, &[c("file", 0.0), c("day / indoor", 1.0), c("night / contrast", 2.0)]);
+        assert_eq!(def.env, None, "the launcher must not lock the F10 switch");
+        assert_eq!(def.target.layer_default(), Some("file"));
+        assert!(!def.target.in_block() && !def.at_launch() && !def.ini_only());
+        assert!(def.label.len() < 32 && lines(def.about, 74) <= 2, "{}", def.about);
     }
 
     #[test]

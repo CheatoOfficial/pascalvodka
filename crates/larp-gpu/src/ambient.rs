@@ -64,7 +64,7 @@
 //! direction ([`Role::Miss`]); the screen-space resolve that comes next
 //! still writes what it found over it.
 
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering as AtomicOrdering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering as AtomicOrdering};
 
 use std::sync::{Mutex, OnceLock};
 
@@ -155,7 +155,82 @@ fn set_cell() -> &'static Mutex<Set> {
     SET.get_or_init(|| Mutex::new(parse(&std::env::var("LARP_AMBIENT").unwrap_or_default())))
 }
 
+/// The lighting preset chosen live in the F10 settings menu: 0 follows
+/// `ambient-live.txt` (and `LARP_AMBIENT` / `LARP_AMBIENT_NIGHT`), 1 is Day /
+/// indoor, 2 is Night / contrast. The live file's `preset_day=` and
+/// `preset_night=` lines hold each pair as `<ambient>,<night>` (defaults
+/// `6,0.9` and `1,0.01`), read again whenever the file changes.
+static PRESET: AtomicU8 = AtomicU8::new(0);
+static PRESET_DAY: [AtomicU32; 2] = [AtomicU32::new(6.0f32.to_bits()), AtomicU32::new(0.9f32.to_bits())];
+static PRESET_NIGHT: [AtomicU32; 2] = [AtomicU32::new(1.0f32.to_bits()), AtomicU32::new(0.01f32.to_bits())];
+
+fn preset_pair(preset: u8) -> Option<&'static [AtomicU32; 2]> {
+    match preset {
+        1 => Some(&PRESET_DAY),
+        2 => Some(&PRESET_NIGHT),
+        _ => None,
+    }
+}
+
+fn preset_ambient(preset: u8) -> Option<Set> {
+    let level = f32::from_bits(preset_pair(preset)?[0].load(AtomicOrdering::Relaxed));
+    Some(if level > 0.0 { Set::Estimate(level) } else { Set::Off })
+}
+
+fn preset_night(preset: u8) -> Option<f32> {
+    Some(f32::from_bits(preset_pair(preset)?[1].load(AtomicOrdering::Relaxed)))
+}
+
+/// F10 settings option `lighting_preset`: `None`/0 follows `ambient-live.txt`
+/// (the launcher's profile), 1 is Day / indoor, 2 is Night / contrast. Takes
+/// effect at once; the live file keeps updating the base values underneath.
+pub fn set_lighting_preset(choice: Option<u8>) {
+    let preset = match choice {
+        Some(1) => 1,
+        Some(2) => 2,
+        _ => 0,
+    };
+    PRESET.store(preset, AtomicOrdering::Relaxed);
+    match preset_pair(preset) {
+        Some(pair) => {
+            let ambient = f32::from_bits(pair[0].load(AtomicOrdering::Relaxed));
+            let night = f32::from_bits(pair[1].load(AtomicOrdering::Relaxed));
+            let name = if preset == 1 { "day / indoor" } else { "night / contrast" };
+            tracing::info!(preset = name, ambient, night, "ambient lighting preset: updated live from F10 menu");
+        }
+        None => {
+            let base = *set_cell().lock().unwrap_or_else(|e| e.into_inner());
+            let night = f32::from_bits(night_cell().load(AtomicOrdering::Relaxed));
+            tracing::info!(?base, night, "ambient lighting preset: following ambient-live.txt (updated live from F10 menu)");
+        }
+    }
+}
+
+fn parse_preset_pair(spec: &str) -> Option<(f32, f32)> {
+    let (ambient, night) = spec.split_once(',')?;
+    let ambient = match ambient.trim().to_ascii_lowercase().as_str() {
+        "off" | "0" | "0.0" => Some(0.0),
+        _ => ambient.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v > 0.0),
+    }?;
+    let night = night.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0)?;
+    Some((ambient, night))
+}
+
+fn set_live_preset_pair(pair: &[AtomicU32; 2], spec: &str, name: &str) {
+    match parse_preset_pair(spec) {
+        Some((ambient, night)) => {
+            pair[0].store(ambient.to_bits(), AtomicOrdering::Relaxed);
+            pair[1].store(night.to_bits(), AtomicOrdering::Relaxed);
+            tracing::info!(preset = name, ambient, night, "ambient lighting preset values: updated live");
+        }
+        None => tracing::warn!(preset = name, spec, "ambient lighting preset: expected <ambient>,<night> (for example 6,0.9), not used"),
+    }
+}
+
 fn set() -> Set {
+    if let Some(set) = preset_ambient(PRESET.load(AtomicOrdering::Relaxed)) {
+        return set;
+    }
     *set_cell().lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -218,6 +293,8 @@ fn watch_live() {
                                 "calm" => set_calm_live(value),
                                 "knee" => set_knee_live(value),
                                 "night" => set_night_live(value),
+                                "preset_day" => set_live_preset_pair(&PRESET_DAY, value, "day / indoor"),
+                                "preset_night" => set_live_preset_pair(&PRESET_NIGHT, value, "night / contrast"),
                                 "evsoft" => crate::planes::set_exposure_soft_live(value),
                                 "least" | "most" => set_bound_live(key.trim(), value),
                                 "neutral" => set_neutral_live(value),
@@ -624,6 +701,9 @@ fn night_cell() -> &'static AtomicU32 {
 }
 
 fn night() -> f32 {
+    if let Some(night) = preset_night(PRESET.load(AtomicOrdering::Relaxed)) {
+        return night;
+    }
     f32::from_bits(night_cell().load(AtomicOrdering::Relaxed))
 }
 
@@ -1651,5 +1731,22 @@ pub(crate) fn after(list: &HostList, role: Role, views: &Views) -> bool {
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_preset_pair;
+
+    #[test]
+    fn lighting_preset_pairs_parse() {
+        assert_eq!(parse_preset_pair("6,0.9"), Some((6.0, 0.9)));
+        assert_eq!(parse_preset_pair(" 1 , 0.01 "), Some((1.0, 0.01)));
+        assert_eq!(parse_preset_pair("off,0"), Some((0.0, 0.0)));
+        assert_eq!(parse_preset_pair("0,0.2"), Some((0.0, 0.2)));
+        assert_eq!(parse_preset_pair("6"), None);
+        assert_eq!(parse_preset_pair("-1,0"), None);
+        assert_eq!(parse_preset_pair("6,-1"), None);
+        assert_eq!(parse_preset_pair("x,1"), None);
+    }
 }
 

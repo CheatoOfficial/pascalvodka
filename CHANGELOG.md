@@ -1,3 +1,24 @@
+## 0.9.7 - live F10 lighting presets (Day / indoor and Night / contrast)
+
+- **F10: live Lighting preset** (#97, #98). The F10 settings menu's Picture
+  page now has **Lighting preset** (`lighting_preset`):
+  - `file` (default) follows `ambient-live.txt` / the launcher's profile, as
+    before;
+  - `day / indoor` sets `ambient=6`, `night=0.9` (the light, unoccluded fill
+    for dark rooms and lamps/TVs/phone glare);
+  - `night / contrast` sets `ambient=1`, `night=0.01` (deep outdoor night
+    shadows, streetlights and wet-road reflections stand out).
+
+  Switches apply at once without restarting or recompiling shaders, are saved
+  in the F10 `settings.ini`, and are read at startup. The two pairs can be
+  customized with the new `preset_day=<ambient>,<night>` and
+  `preset_night=<ambient>,<night>` keys in `ambient-live.txt` (defaults
+  `6,0.9` and `1,0.01`, reloaded live within 0.5 s); other live keys
+  (`specular=0`, `raymiss=1`, `self`, `calm`, ...) stay untouched. The shipped
+  `ambient-live.txt` and `ambient-live-defaut.txt` include both preset lines.
+  Unit tests: `lighting_preset_is_a_live_picture_setting` (larp-game) and
+  `lighting_preset_pairs_parse` (larp-gpu).
+
 ## 0.9.6 - launcher lighting-profile switch, MVFG allocation cleanup, diagnostics fixes
 
 - **Launcher: the Pascal lighting profile can be switched off** (#88). The

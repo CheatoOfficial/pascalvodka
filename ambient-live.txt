@@ -11,3 +11,5 @@ knee=0
 evsoft=1
 most=12
 night=0.9
+preset_day=6,0.9
+preset_night=1,0.01
